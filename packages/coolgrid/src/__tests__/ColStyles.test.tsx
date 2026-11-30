@@ -74,3 +74,20 @@ describe('Col styles', () => {
     expect(css).toContain('display: flex')
   })
 })
+
+describe('Row styles', () => {
+  it.each([
+    ['spaceEvenly', 'space-evenly'],
+    ['spaceAround', 'space-around'],
+  ] as const)('maps contentAlignX=%s to justify-content: %s', (align, css) => {
+    const { getByTestId } = render(
+      <Container columns={12}>
+        <Row data-testid="row" contentAlignX={align}>
+          x
+        </Row>
+      </Container>,
+      { wrapper },
+    )
+    expect(cssFor(getByTestId('row'))).toContain(`justify-content: ${css}`)
+  })
+})

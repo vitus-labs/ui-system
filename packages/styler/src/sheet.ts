@@ -826,13 +826,15 @@ export const onSheetClear = (cb: () => void): void => {
 export const sheet = new StyleSheet()
 
 /**
- * Factory for creating isolated StyleSheet instances.
- * Use in SSR to get per-request isolation:
+ * Factory for standalone StyleSheet instances, driven manually via
+ * `insert()` / `getStyleTag()`. styled(), createGlobalStyle, keyframes and
+ * useCSS always write to the shared `sheet` above, never to an instance
+ * created here (SSR needs none: components emit `<style precedence>`).
  *
- *   const sheet = createSheet()
- *   // render with this sheet...
- *   const html = sheet.getStyleTag()
- *   sheet.reset()
+ *   const manual = createSheet({ layer: 'components' })
+ *   manual.insert('color: red;')
+ *   const html = manual.getStyleTag()
+ *   manual.reset()
  */
 export const createSheet = (options?: StyleSheetOptions): StyleSheet =>
   new StyleSheet(options)

@@ -3,8 +3,10 @@
  * them for correct application order. Setting a key to `null`, `undefined`,
  * or `false` removes a previously defined HOC — only actual functions are kept.
  *
- * The reversal is needed because `compose(a, b, c)(Component)` applies as
- * `a(b(c(Component)))`, so the last-defined HOC should wrap innermost.
+ * `compose(a, b, c)(Component)` applies as `a(b(c(Component)))`, so after
+ * the reversal the LAST-defined HOC wraps OUTERMOST (renders first) and the
+ * first-defined HOC sits closest to the component. attrs.tsx prepends
+ * `attrsHoc`, which therefore stays outside every user HOC.
  */
 type CalculateHocsFuncs = (
   options: Record<string, any>,

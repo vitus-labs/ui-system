@@ -8,6 +8,7 @@ const ALIGN_CONTENT_MAP_SHARED = {
   center: 'center',
   spaceBetween: 'space-between',
   spaceAround: 'space-around',
+  spaceEvenly: 'space-evenly',
   block: 'stretch',
 }
 

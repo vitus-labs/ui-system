@@ -95,14 +95,20 @@ const Button = rocketstyle()({
 
 ### Dimensions
 
-A dimension is a named axis of style variation. The factory ships with four defaults:
+A dimension is a named axis of style variation. The factory ships with five defaults:
 
 | Dimension | Prop name | Multi | Example |
 | --------- | --------- | ----- | ------- |
 | `states` | `state` | no | `primary`, `danger`, `success` |
 | `sizes` | `size` | no | `sm`, `md`, `lg` |
 | `variants` | `variant` | no | `outlined`, `filled` |
-| `multiple` | — | yes | `rounded`, `shadow` |
+| `multiple` | `multiple` | yes | `rounded`, `shadow` |
+| `modifiers` | `modifier` | yes (transform) | `darken`, `muted` |
+
+`modifiers` is a *transform* dimension: its values are evaluated last, as
+callbacks that receive the fully accumulated theme
+(`(theme, appTheme, mode, css) => partialTheme`), so a modifier can derive from
+whatever the other dimensions produced.
 
 Each dimension creates a chain method (`.states()`, `.sizes()`, etc.) and a corresponding prop on the component.
 
@@ -137,6 +143,23 @@ The `.styles()` method defines the CSS template that receives the computed theme
   }}
 `)
 ```
+
+### Style precedence
+
+Rocketstyle's styled wrapper is created with styler's `boost: true`, which
+doubles its class selector (`.vl-abc.vl-abc`, specificity 0,2,0). This is
+intentional: a rocketstyle component's theme must win over the single-class
+styles of the library component it wraps (e.g. an `Element`'s own layout CSS),
+regardless of stylesheet order.
+
+The consequence is that a single-class style on the same element — such as the
+`css` prop of a wrapped `@vitus-labs/elements` component — cannot override a
+value the rocketstyle theme sets. To override:
+
+- **Preferred:** go through the chain — derive a component with `.theme({...})`,
+  a dimension value, or `.styles()`.
+- **One-off:** raise the specificity inside the `css` prop with native nesting,
+  e.g. `` css={css`&&& { color: red; }`} `` (0,3,0), or use `!important`.
 
 ## API
 
@@ -177,10 +200,10 @@ Button.theme({
   hover: { opacity: 0.9 },
 })
 
-// Callback form — receives the theme context and mode
+// Callback form — receives the theme context and the `mode(light, dark)` helper
 Button.theme((theme, mode, css) => ({
   fontSize: 16,
-  color: mode === 'dark' ? '#fff' : '#333',
+  color: mode('#333', '#fff'), // light value, dark value
 }))
 ```
 
@@ -317,14 +340,19 @@ const ButtonIcon = rocketstyle()({
 
 ## Light / Dark Mode
 
-Theme callbacks receive a `mode` parameter:
+Theme callbacks receive a `mode` helper. It is a function, not a string:
+`mode(lightValue, darkValue)` returns a value that is resolved against the active
+mode when the theme is computed.
 
 ```tsx
 Button.theme((theme, mode) => ({
-  color: mode === 'dark' ? '#fff' : '#1a1a1a',
-  backgroundColor: mode === 'dark' ? '#333' : '#fff',
+  color: mode('#1a1a1a', '#fff'),
+  backgroundColor: mode('#fff', '#333'),
 }))
 ```
+
+`.attrs()` callbacks get the resolved mode as a string instead, via their third
+argument: `(props, theme, { mode, isDark, isLight, render }) => ({ ... })`.
 
 Use `inversed: true` in `.config()` to flip the mode for a component subtree.
 
@@ -333,7 +361,7 @@ Use `inversed: true` in `.config()` to flip the mode for a component subtree.
 | Package | Version |
 | ------- | ------- |
 | react | >= 19 |
-| @vitus-labs/core | * |
+| @vitus-labs/core | ^2.9.0 |
 
 ## License
 

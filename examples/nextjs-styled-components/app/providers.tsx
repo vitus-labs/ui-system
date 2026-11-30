@@ -1,7 +1,7 @@
 'use client'
 
 import './setup'
-import { Provider } from '@vitus-labs/core'
+import { Provider } from '@vitus-labs/unistyle'
 import type { ReactNode } from 'react'
 
 const theme = {

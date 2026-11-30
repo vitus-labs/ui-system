@@ -13,12 +13,22 @@ export type Units =
   | 'vmin'
   | 'vmax'
   | 'ex'
+  | 'ch'
+  | 'cm'
+  | 'mm'
+  | 'in'
+  | 'pt'
+  | 'pc'
 export type UnitValue = number | `${number}${Units}`
-export type PropertyValue =
-  | UnitValue
-  | 'auto'
-  | Defaults
+/** CSS custom property reference — passed through to CSS unchanged. */
+export type CssVar = `var(--${string})`
+/** CSS math functions — passed through to CSS unchanged. */
+export type CssMath =
   | `calc(${string | number})`
+  | `clamp(${string})`
+  | `min(${string})`
+  | `max(${string})`
+export type PropertyValue = UnitValue | 'auto' | Defaults | CssVar | CssMath
 
 export type Size = 'max-content' | 'min-content' | 'fit-content'
 
@@ -35,6 +45,7 @@ export type Color =
   | `hsla(${number}, ${number}%, ${number}%, ${number})`
   | `hsla(${number},${number}%,${number}%,${number})`
   | BrowserColors
+  | CssVar
   | Defaults
 
 export type BrowserColors =

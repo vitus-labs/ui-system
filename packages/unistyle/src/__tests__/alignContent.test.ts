@@ -97,6 +97,24 @@ describe('alignContent', () => {
   })
 })
 
+describe('spaceEvenly', () => {
+  it('maps spaceEvenly to space-evenly on both axes', () => {
+    const rows = alignContent({
+      direction: 'rows',
+      alignX: 'spaceEvenly',
+      alignY: 'top',
+    })
+    const inline = alignContent({
+      direction: 'inline',
+      alignX: 'left',
+      alignY: 'spaceEvenly',
+    })
+    const flat = (r: unknown) => (Array.isArray(r) ? r.join('') : String(r))
+    expect(flat(rows)).toContain('align-items: space-evenly')
+    expect(flat(inline)).toContain('align-items: space-evenly')
+  })
+})
+
 describe('ALIGN_CONTENT_MAP_X', () => {
   it('has correct mappings', () => {
     expect(ALIGN_CONTENT_MAP_X.left).toBe('flex-start')
@@ -104,6 +122,7 @@ describe('ALIGN_CONTENT_MAP_X', () => {
     expect(ALIGN_CONTENT_MAP_X.center).toBe('center')
     expect(ALIGN_CONTENT_MAP_X.spaceBetween).toBe('space-between')
     expect(ALIGN_CONTENT_MAP_X.spaceAround).toBe('space-around')
+    expect(ALIGN_CONTENT_MAP_X.spaceEvenly).toBe('space-evenly')
     expect(ALIGN_CONTENT_MAP_X.block).toBe('stretch')
   })
 })
@@ -113,6 +132,7 @@ describe('ALIGN_CONTENT_MAP_Y', () => {
     expect(ALIGN_CONTENT_MAP_Y.top).toBe('flex-start')
     expect(ALIGN_CONTENT_MAP_Y.bottom).toBe('flex-end')
     expect(ALIGN_CONTENT_MAP_Y.center).toBe('center')
+    expect(ALIGN_CONTENT_MAP_Y.spaceEvenly).toBe('space-evenly')
   })
 })
 

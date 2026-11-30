@@ -75,14 +75,14 @@ Outermost grid boundary. Sets max-width and provides configuration context to de
 
 | Prop | Type | Description |
 | ---- | ---- | ----------- |
-| columns | `number` | Number of grid columns (default: 12) |
-| gap | `number` | Space between columns |
-| gutter | `number` | Outer gutter (negative margin offset on Row) |
+| columns | `number` | Number of grid columns. No built-in default — falls back to `theme.grid.columns` (12 in the exported `theme`) |
+| gap | `number` | Space between columns (also produces the Row's negative horizontal margins) |
+| gutter | `number` | Vertical space between Rows (the Row's vertical margin is `gutter - gap / 2`; without it, rows are spaced by `gap`) |
 | padding | `number` | Column inner padding |
 | width | `value \| function` | Override container max-width |
 | component | `ComponentType` | Custom root element |
 | css | `ExtendCss` | Extend container styling |
-| contentAlignX | `AlignX` | Horizontal alignment of columns |
+| contentAlignX | `'left' \| 'center' \| 'right' \| 'spaceBetween' \| 'spaceAround' \| 'spaceEvenly'` | Horizontal alignment of columns (`justify-content`) |
 
 All configuration props cascade to Row and Col through context.
 
@@ -201,7 +201,7 @@ Props set on a child override the inherited value for that level and below.
 
 ## Default Theme
 
-The included `theme` export provides Bootstrap 4 defaults:
+The included `theme` export provides Bootstrap 4 defaults. It is the only source of the 12-column default — the components themselves have none, so pass this `theme` (or your own `grid.columns`) to the Provider, or set `columns` explicitly:
 
 ```tsx
 {

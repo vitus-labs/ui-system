@@ -12,6 +12,7 @@ export type InitConfiguration<C> = {
  * Arrays hold the full chain — each `.attrs()` call appends to these.
  */
 export type Configuration<C = ElementType | unknown> = InitConfiguration<C> & {
+  /** No runtime effect in attrs: `data-attrs` is added in every non-production build regardless. Accepted for config-shape parity with rocketstyle, where `DEBUG` enables render logging. */
   DEBUG?: boolean
   /** Chain of default-props callbacks (resolved in order, later wins). */
   attrs: OptionFunc[]

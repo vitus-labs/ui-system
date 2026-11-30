@@ -257,7 +257,7 @@ describe('.compose() chaining', () => {
     }).compose({ withOuter, withInner })
 
     render(<Component />)
-    // calculateHocsFuncs reverses the order: last-defined runs first
+    // calculateHocsFuncs reverses the order: last-defined wraps outermost
     expect(order).toEqual(['inner', 'outer'])
   })
 

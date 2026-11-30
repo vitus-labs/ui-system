@@ -47,7 +47,7 @@ UI System is not a component library. It's a set of composable packages for buil
 
 | Package | Size (gzip) | Description |
 | ------- | ----------- | ----------- |
-| [@vitus-labs/kinetic](./packages/kinetic) | 3.4 KB | CSS-first animation — enter/exit, stagger, collapse, list reconciliation |
+| [@vitus-labs/kinetic](./packages/kinetic) | 4.2 KB | CSS-first animation — enter/exit, stagger, collapse, list reconciliation |
 | [@vitus-labs/kinetic-presets](./packages/kinetic-presets) | 3.7 KB | 122 presets, 5 factories, 5 composition utilities for kinetic |
 
 ### Connectors
@@ -69,7 +69,7 @@ Initialize the CSS-in-JS engine at your app entry point:
 
 ```tsx
 import { init } from '@vitus-labs/core'
-import connector from '@vitus-labs/connector-styler'
+import * as connector from '@vitus-labs/connector-styler'
 
 init({ ...connector, component: 'div', textComponent: 'span' })
 ```

@@ -9,5 +9,6 @@ export type AttrsComponentType = ElementType & {
 export type ConfigAttrs<C extends ElementType | unknown> = Partial<{
   name: string
   component: C
+  /** No runtime effect in attrs: `data-attrs` is added in every non-production build regardless. Accepted for config-shape parity with rocketstyle, where `DEBUG` enables render logging. */
   DEBUG: boolean
 }>

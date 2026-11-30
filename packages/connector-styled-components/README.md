@@ -33,7 +33,7 @@ npm install @vitus-labs/connector-styled-components styled-components
 
 ```tsx
 import { init } from '@vitus-labs/core'
-import connector from '@vitus-labs/connector-styled-components'
+import * as connector from '@vitus-labs/connector-styled-components'
 
 init({
   ...connector,
@@ -43,6 +43,8 @@ init({
 ```
 
 ## Exports
+
+There is no default export — import the namespace (`import * as connector`) and spread it into `init()`.
 
 | Export | Source |
 | ------ | ------ |
@@ -57,6 +59,7 @@ init({
 
 | Package | Version |
 | ------- | ------- |
+| @vitus-labs/core | ^2.9.0 |
 | styled-components | >= 6 |
 | react | >= 19 |
 

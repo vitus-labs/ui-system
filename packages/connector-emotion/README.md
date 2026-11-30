@@ -33,7 +33,7 @@ npm install @vitus-labs/connector-emotion @emotion/react @emotion/styled
 
 ```tsx
 import { init } from '@vitus-labs/core'
-import connector from '@vitus-labs/connector-emotion'
+import * as connector from '@vitus-labs/connector-emotion'
 
 init({
   ...connector,
@@ -43,6 +43,8 @@ init({
 ```
 
 ## Exports
+
+There is no default export — import the namespace (`import * as connector`) and spread it into `init()`.
 
 | Export | Description |
 | ------ | ----------- |

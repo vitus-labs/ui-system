@@ -26,7 +26,7 @@ Think of styled-components' `.attrs()` as a standalone, type-safe composition sy
 ## Features
 
 - **Immutable chaining** — every method returns a new component, never mutates the original
-- **Props merge order** — `priorityAttrs` > `attrs` > explicit props, with full control over precedence
+- **Props merge order** — `priorityAttrs` → `attrs` → explicit props (last wins), with full control over precedence
 - **Prop filtering** — strip internal props before they reach the DOM
 - **HOC composition** — named HOCs via `.compose()` with selective removal
 - **Static metadata** — attach and access custom data via `.statics()` / `.meta`
@@ -80,7 +80,7 @@ Button.attrs((props) => ({
   'aria-label': props.label,
 }))
 
-// Priority — resolved before regular attrs, cannot be overridden by explicit props
+// Priority — resolved first, as the lowest layer: regular attrs and explicit props both override it
 Button.attrs({ tag: 'button' }, { priority: true })
 
 // Filter — remove props before passing to the underlying component
@@ -90,10 +90,13 @@ Button.attrs({}, { filter: ['internalFlag', 'variant'] })
 **Props merge order:**
 
 ```text
-priorityAttrs (highest) → attrs → explicit props (lowest for priority, highest for regular)
+priorityAttrs → attrs → explicit props   (last wins)
 ```
 
-For regular attrs, explicit props win. For priority attrs, the priority value wins.
+Priority attrs are the lowest layer: they're resolved first, so regular `.attrs()`
+callbacks receive them as input (alongside explicit props) and can override them,
+and explicit props override both. Use priority attrs for base defaults that later
+attrs should be able to compute from.
 
 ### .config(options)
 
@@ -105,14 +108,18 @@ Button.config({ name: 'PrimaryButton' })
 
 // Swap the base component
 Button.config({ component: AnotherComponent })
-
-// Enable debug mode — adds data-attrs attribute in development
-Button.config({ DEBUG: true })
 ```
+
+`DEBUG` is accepted by `.config()` but has no runtime effect in attrs: every
+non-production build already adds a `data-attrs="<name>"` attribute to the
+rendered element, with or without it. (In rocketstyle, `DEBUG: true` does
+enable per-render console logging.)
 
 ### .compose(hocs)
 
-Attach named Higher-Order Components. Applied in declaration order.
+Attach named Higher-Order Components. The last-declared HOC wraps outermost (renders
+first); the first-declared sits closest to the base component. The internal attrs HOC
+always stays outside every user HOC, so HOCs see the fully resolved props.
 
 ```tsx
 const Enhanced = Button.compose({
@@ -149,12 +156,14 @@ isAttrsComponent(Button) // => true
 isAttrsComponent('div')  // => false
 ```
 
-### getDefaultAttrs()
+### getDefaultAttrs(props)
 
-Retrieve the computed default props for a component.
+Retrieve the computed default props for a component, given the props the
+`.attrs()` callbacks should see (pass `{}` for none).
 
 ```tsx
-Button.getDefaultAttrs() // => { tag: 'button', alignX: 'center', ... }
+Button.getDefaultAttrs({}) // => { tag: 'button', alignX: 'center', ... }
+Button.getDefaultAttrs({ label: 'Save' }) // callbacks receive `label`
 ```
 
 ## TypeScript

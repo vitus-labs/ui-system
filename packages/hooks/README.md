@@ -295,11 +295,12 @@ spacing(0.5) // "4px"
 Merges multiple refs (callback or object) into a single stable callback ref.
 
 ```tsx
-const Component = forwardRef((props, ref) => {
+// React 19: `ref` is a regular prop — no forwardRef needed
+const Component = ({ ref, ...props }) => {
   const localRef = useRef(null)
   const merged = useMergedRef(ref, localRef)
-  return <div ref={merged} />
-})
+  return <div ref={merged} {...props} />
+}
 ```
 
 ### Viewport
