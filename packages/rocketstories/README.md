@@ -48,7 +48,7 @@ import Button from './Button'
 const storyOf = init({ decorators: [ThemeDecorator] })
 const stories = storyOf(Button).attrs({ label: 'Click me' })
 
-export default stories.init()
+export default stories.init
 
 export const Default = stories.main()
 export const States = stories.dimension('states')
@@ -91,12 +91,12 @@ const inputStories = storyOf(Input)
 
 ### Output Methods
 
-#### .init()
+#### .init
 
-Returns the Storybook default export (title, component, argTypes).
+The Storybook default export object (title, component, decorators). It's a property, not a method — calling `stories.init()` throws.
 
 ```tsx
-export default stories.init()
+export default stories.init
 ```
 
 #### .main()
