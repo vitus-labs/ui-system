@@ -16,7 +16,7 @@
 
 # @vitus-labs/kinetic-presets
 
-123 animation presets, 5 configurable factories, and 5 composition utilities for `@vitus-labs/kinetic`.
+122 animation presets, 5 configurable factories, and 5 composition utilities for `@vitus-labs/kinetic`.
 
 [![npm](https://img.shields.io/npm/v/@vitus-labs/kinetic-presets)](https://www.npmjs.com/package/@vitus-labs/kinetic-presets)
 [![gzip size](https://img.shields.io/badge/gzip-3.7KB-brightgreen)](https://bundlephobia.com/package/@vitus-labs/kinetic-presets)

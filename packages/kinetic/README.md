@@ -45,7 +45,7 @@ The result: GPU-composited 60/120 FPS animations with a 3.4KB footprint.
 - **CSS-first**: `transform`/`opacity` run on GPU compositor thread, not main thread
 - **Modern replacement for react-transition-group** (dead since 2022, broken on React 19)
 - **Only library** combining CSS transitions + stagger + collapse + list reconciliation
-- **123 presets** available via `@vitus-labs/kinetic-presets`
+- **122 presets** available via `@vitus-labs/kinetic-presets`
 
 ### Performance: CSS vs JS Animation Engines
 
@@ -254,7 +254,7 @@ Six presets are included in the core package:
 import { fade, scaleIn, slideUp, slideDown, slideLeft, slideRight } from '@vitus-labs/kinetic'
 ```
 
-For 123 presets, factories, and composition utilities, install `@vitus-labs/kinetic-presets`.
+For 122 presets, factories, and composition utilities, install `@vitus-labs/kinetic-presets`.
 
 ## Hooks
 

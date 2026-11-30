@@ -18,11 +18,11 @@ packages/
 ├── attrs/                 # Chainable component factory: attrs().attrs().config().statics().compose()
 ├── rocketstyle/           # Multi-state styling: dimensions, themes, dark/light mode
 ├── rocketstories/         # Auto-generated Storybook stories from rocketstyle components
-├── unistyle/              # 170+ CSS property mappings, responsive breakpoints, unit conversion
+├── unistyle/              # 250+ CSS property mappings, responsive breakpoints, unit conversion
 ├── coolgrid/              # Responsive 12-column grid: Container, Row, Col
-├── hooks/                 # 27+ React hooks (DOM, state, accessibility, timing, theme)
-├── kinetic/               # CSS-transition animations: Transition, TransitionGroup, Stagger, Collapse
-└── kinetic-presets/       # 65+ animation presets + factories + composition utilities
+├── hooks/                 # 36 React hooks (DOM, state, accessibility, timing, theme)
+├── kinetic/               # CSS-transition animations: kinetic() factory — transition, collapse, stagger, group modes
+└── kinetic-presets/       # 122 animation presets + factories + composition utilities
 ```
 
 ## Setup & Initialization
@@ -104,18 +104,21 @@ const Card = styled.div`
 
 ### Kinetic Animations
 ```tsx
-import { Transition, Stagger } from '@vitus-labs/kinetic'
+import { kinetic } from '@vitus-labs/kinetic'
 import { fadeUp } from '@vitus-labs/kinetic-presets'
 
-<Transition show={visible} {...fadeUp}>
-  <div>Animated content</div>
-</Transition>
+// Chainable factory — define at module level. Modes: transition (default),
+// .collapse(), .stagger(), .group(). Transition/Stagger/Collapse/TransitionGroup
+// are internal renderers, NOT exports.
+const FadeUp = kinetic('div').preset(fadeUp)
+const StaggerList = kinetic('ul').preset(fadeUp).stagger({ interval: 50 })
 
-<Stagger show={visible} interval={50} {...fadeUp}>
-  {items.map(item => <div key={item.id}>{item.name}</div>)}
-</Stagger>
+<FadeUp show={visible}>Animated content</FadeUp>
+<StaggerList show={visible}>
+  {items.map(item => <li key={item.id}>{item.name}</li>)}
+</StaggerList>
 ```
-`TransitionGroup` caches per-key `onAfterLeave` callbacks via a ref Map so a single child finishing leaving doesn't churn fresh callback props for siblings.
+The internal `TransitionGroup` (`.group()` mode) caches per-key `onAfterLeave` callbacks via a ref Map so a single child finishing leaving doesn't churn fresh callback props for siblings.
 
 ## Development Commands
 
