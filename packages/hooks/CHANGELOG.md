@@ -1,11 +1,14 @@
 # @vitus-labs/hooks
 
+## 2.9.1
+
+No changes in this release.
+
 ## 2.9.0
 
 ### Patch Changes
 
 - [#398](https://github.com/vitus-labs/ui-system/pull/398) [`c67cd71`](https://github.com/vitus-labs/ui-system/commit/c67cd7195bc669c7ca47df88c25d556a4eaf923d) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix SSR hydration mismatches and several smaller hook bugs.
-  
   - **SSR hydration:** `useMediaQuery`, `useBreakpoint` and `useLocalStorage` (and so `useColorScheme` / `useReducedMotion`) no longer read browser state in a `useState` initializer, which made React throw "Hydration failed" whenever the client's value differed from the server's. They now use `useSyncExternalStore` with a server snapshot (`false` / the smallest breakpoint / `initialValue`). While hydrating they render the server value, then re-render with the real value straight after. Client-only renders still get the real value on the first render.
   - `useBreakpoint` now shares one rAF-throttled `resize` listener across all hook instances, instead of adding one listener per instance.
   - `useLocalStorage` keeps all instances that use the same key in sync within the same tab, including values that could not be persisted because of private mode or a full storage quota.
@@ -24,7 +27,7 @@
 - [#374](https://github.com/vitus-labs/ui-system/pull/374) [`91ab32e`](https://github.com/vitus-labs/ui-system/commit/91ab32ebecbadcb2a46c415cea7280f871e050b2) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix hook correctness issues: `useIntersection` no longer loops with inline threshold arrays (and uses the last batched entry); `useFocusTrap` tracks focusability attribute changes; `useResizeObserver`, `useEventListener` and `useFocusTrap` handle refs whose element mounts later; `useMergedRef` honours React 19 ref cleanups; `useCopyToClipboard` falls back to `execCommand` when `writeText` rejects; `useClickOutside` fires once per tap (pointerdown + composedPath); `useBreakpoint` re-syncs after subscribing; `useLocalStorage` keeps stable callbacks and re-reads on key change; `useElementSize` uses the border box consistently; `useMediaQuery` guards a missing `matchMedia`.
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -33,18 +36,18 @@
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
@@ -54,14 +57,14 @@
 ### Patch Changes
 
 - [#344](https://github.com/vitus-labs/ui-system/pull/344) [`aec560c`](https://github.com/vitus-labs/ui-system/commit/aec560c16df5ff118a6b05f1d20a4d1da06e4141) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Adapt to React Native 0.87 types and refresh the toolchain.
-  
+
   `react-native@0.87` regressed `Dimensions.addEventListener`'s generated
   types to a bare `Function`, so `useBreakpoint` / `useWindowResize` (native)
   now annotate the handler with `DimensionsPayload` and guard the optional
   `window` field. `kinetic`'s native `CollapseRenderer` gained an explicit
   `ReactElement` return type so its declaration no longer has to name RN's
   internal `ReactNativeElement`.
-  
+
   No public API changes — dev/build tooling (`@vitus-labs/tools-*` 2.6.3,
   vitest 4.1.11, jsdom 30, biome 2.5.10, vite 8.2.2) moved to latest.
 
@@ -72,7 +75,6 @@
 - [#296](https://github.com/vitus-labs/ui-system/pull/296) [`d9af6fb`](https://github.com/vitus-labs/ui-system/commit/d9af6fb6eb39dee9970fe686945ed6b978c46286) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Deep repo audit: 6 parallel auditors (memory leaks / wasted re-renders / correctness bugs / perf / bundle / security) followed by verified fixes across 8 packages. 27 new regression tests; 2821 total pass.
 
   **Correctness bugs fixed**
-
   - **styler `normalizeCSS`**: the line-comment guard only protected `//` immediately after `:`, so protocol-relative URLs (`url(//cdn...)`), path double-slashes, and string contents (`content: "//"`, `content: "a  b"`) were truncated or collapsed. The scanner now tracks quoted-string and `url(...)` state and preserves those spans verbatim.
   - **styler `splitAtRules`/`splitRules`**: brace counting ignored quotes, so `content: "{"` corrupted depth tracking — an `@media` block after it was never extracted and its styles silently dropped in production (`insertRule` rejects the nested form). Both scanners now skip quoted spans (escape-aware).
   - **attrs + rocketstyle ref forwarding**: `useImperativeHandle(ref, () => internalRef.current, [])` snapshotted the node once at mount — after a host remount (e.g. `tag="div"` → `tag="button"`) the consumer's ref kept the detached old node. Replaced with a merged callback ref that re-fires per attach/detach, so refs always track the live node.
@@ -80,7 +82,6 @@
   - **hooks `useControllableState`**: functional updates computed from the render-captured value, so two `setValue(p => p+1)` in one event handler yielded +1, and stale closures computed from old values. Updates now route through React's functional setState in uncontrolled mode with a current-value ref for the controlled branch and `onChange`.
 
   **Wasted re-renders fixed**
-
   - **unistyle Provider**: the context value `{ ...theme, __VITUS_LABS__: {...} }` was rebuilt every render, re-rendering every theme consumer whenever the Provider's parent re-rendered. Now memoized.
   - **core Provider**: the external engine's ThemeProvider received the raw `theme` prop instead of the `useStableValue`-stabilized one, piercing every styled component's memo when consumers pass inline theme literals. Now passes the stabilized object.
   - **rocketstyle `useTheme`**: the `theme = {}` destructure default allocated a fresh object per render in no-Provider apps, missing the ThemeManager WeakMap caches and invalidating `finalProps` useMemo on every render of every rocketstyle component. Now a module-scope stable sentinel.
@@ -89,11 +90,9 @@
   - **kinetic `Transition`**: a ~12-key config object was allocated every render but only consumed inside a `[stage, delay]` effect; now built inside the effect. `TransitionGroup` also prunes its cached `onAfterLeave` closure when a leaving key reappears (web + native).
 
   **Bundle**
-
   - **unistyle −1 000 B gzipped (−8.9%)**: 238 property descriptors carried a `css` field that was always exactly `camelToKebab(key)`; the field is now derived in one pass at module load.
 
   **Security hardening** (audit found zero vulnerabilities — prototype-pollution guards, SHA-pinned actions, React 19 style-children escaping all verified)
-
   - npm provenance attestations enabled (`NPM_CONFIG_PROVENANCE`) — the workflow already granted `id-token: write`; now it's actually used.
   - `release.yml` passes `publishedPackages` through `env:` instead of inline `${{ }}` interpolation (injection-safe convention).
   - styler README documents the trusted-interpolation contract (same model as styled-components/Emotion) with do/don't examples.
@@ -144,7 +143,6 @@
   The for-in + type-guard variant is materially faster than `Object.entries(...).sort(...)`. Useful even though useMemo caches the result — the cache miss happens at least once per Provider mount.
 
   **Verification**
-
   - 2688 monorepo tests pass
   - `bun run lint`, `bun run typecheck` clean
 

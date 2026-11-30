@@ -1,5 +1,9 @@
 # @vitus-labs/elements
 
+## 2.9.1
+
+No changes in this release.
+
 ## 2.9.0
 
 ### Patch Changes
@@ -7,7 +11,6 @@
 - [#397](https://github.com/vitus-labs/ui-system/pull/397) [`6f76b9f`](https://github.com/vitus-labs/ui-system/commit/6f76b9f3aaaa6d225c984fd5fcfe277d5d98ba24) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Bump the `react-is` runtime dependency to `^19.3.1`.
 
 - [#399](https://github.com/vitus-labs/ui-system/pull/399) [`c27fde5`](https://github.com/vitus-labs/ui-system/commit/c27fde58aa7588e3e60d2820bd0007135f83922e) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix Overlay, Iterator, Content and rocketstyle bugs found in the 2026-11 elements audit, and make two hot paths cheaper.
-  
   - **rocketstyle:** `mode(light, dark)` values returned by transform-dimension callbacks (e.g. a `modifiers` "outlined" callback) are now resolved for the active mode. Before, the raw function was merged into `$rocketstyle` and emitted as CSS (`border-color: (mode) => …`).
   - **Overlay:** with nested modals only the topmost focus trap handles Tab. Before, the outer modal's trap pulled focus back to its own first control.
   - **Overlay:** the modal focus trap skips `input[type="hidden"]` and elements inside `[hidden]` / `[inert]` subtrees, so autofocus and Tab wrapping land on real controls.
@@ -35,7 +38,7 @@
 - [#375](https://github.com/vitus-labs/ui-system/pull/375) [`1c6919f`](https://github.com/vitus-labs/ui-system/commit/1c6919f7685245f8646c5b5866d7f3f9168e825a) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Overlay/Iterator/Element correctness fixes: `onClose` fires once per close and nested overlays no longer close their parents; only the topmost overlay closes on Escape; focus returns to the trigger for dropdowns/popovers; hover overlays react to focus/blur; tooltip/popover ARIA roles; modal focus trap keeps Tab inside when nothing is focusable; parent container overflow is restored; Portal cleanup is safe and mounts before paint; Iterator preserves user keys and supports single-child fragments; `equalBeforeAfter` can shrink; Element re-attaches swapped refs; Overlay no longer injects component props into DOM element children; Text memoizes its `$text` prop.
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -44,30 +47,30 @@
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#350](https://github.com/vitus-labs/ui-system/pull/350) [`c0d9ddf`](https://github.com/vitus-labs/ui-system/commit/c0d9ddfb7b7125241176bbd7bd235feefa2f1d58) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Drop a redundant `useMemo` in Element's axis resolution.
-  
+
   The memo returned `{ wrapperDirection, wrapperAlignX, wrapperAlignY }`, which
   is destructured immediately into three primitives passed straight to Wrapper —
   nothing downstream depends on the object's identity. Memoizing therefore cost a
   7-element dependency array plus 7 comparisons per render to avoid three
   branches. The logic moves to a pure `resolveWrapperAxes()` in `utils.ts`.
-  
+
   Behaviour is identical (`if (x) v = x` is `x || v` for these inputs). This is a
   simplification, not a measured speed-up: see the PR for why the local harness
   cannot resolve a change this size.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
@@ -92,7 +95,6 @@
 ### Patch Changes
 
 - [#278](https://github.com/vitus-labs/ui-system/pull/278) [`34e4994`](https://github.com/vitus-labs/ui-system/commit/34e499472d94c9b081be5af54a496d200b1fc6e4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Performance and correctness pass on `@vitus-labs/elements`:
-
   - `Element` and `Wrapper` are now wrapped in `memo()` — parent re-renders no longer re-execute the full body when props are referentially stable. VL statics (`displayName`/`pkgName`/`VITUS_LABS__COMPONENT`) attach to the memoized wrapper so rocketstyle/attrs detection still works.
   - `Element` `WRAPPER_PROPS` literal removed — keys inlined into the JSX so the build-then-spread copy pass disappears. `Wrapper` `COMMON_PROPS` literal removed the same way.
   - `Wrapper`'s three separate `useMemo` calls (`normalElement`/`parentFixElement`/`childFixElement`) collapsed into one — each render previously paid the dep-array compare cost for all three even though only one shape is used.
@@ -108,13 +110,11 @@
   - `Content/styled`: deduped identical `equalColsCSS` and `typeContentCSS` literals into one `FLEX_1` constant.
 
   Dead code removed:
-
   - `types.ts`: drop `SimpleHoc`, `CssCallback`, `isEmpty`, `Ref`, `ExtractProps`, `VLForwardedComponent` — zero monorepo consumers; `SimpleHoc`/`ExtractProps` were also drift hazards (different shapes in attrs/rocketstyle).
   - `Element/constants.ts`: drop `RESERVED_PROPS` (unused; `Iterator` has its own); drop `keygen` from `EMPTY_ELEMENTS` (removed from HTML5 spec in 2017).
   - `helpers/Wrapper/types.ts`: drop `Reference = unknown` (unused).
 
 - [#276](https://github.com/vitus-labs/ui-system/pull/276) [`d25e339`](https://github.com/vitus-labs/ui-system/commit/d25e3393a7af48c2367986a6e77f70b2812235c0) Thanks [@vitbokisch](https://github.com/vitbokisch)! - - `elements/Overlay`: strip `body.overflow` management from `useScrollReposition`. `useScrollLock` is now the sole owner, gated on `isContentLoaded`. Fixes a silent permanent scroll-lock on async-mount modals.
-
   - `elements/Overlay/useOverlay`: remove `prevFocusRef` (set, never read) and its dead effect.
   - `kinetic`: `Transition.tsx` honors the `delay` prop (was advertised, ignored on web).
   - `hooks`: drop `useFocus` and `useHover` from the native re-exports — they return DOM-only handler names that no RN component fires.
@@ -127,7 +127,6 @@
   `omit` builds `new Set(keys)` internally for O(1) lookups. When the key list is stable for a component's lifetime — which it is at every render-path caller — that Set was being reconstructed every render for nothing. The Set construction dominates the call cost when the source object is small (the usual case for props).
 
   Three hot callers, all previously passing a stable key array and paying the rebuild:
-
   - **rocketstyle** (`rocketstyle.tsx`, `finalProps` assembly) — additionally rebuilt a 3-way `[...RESERVED_STYLING_PROPS_KEYS, ...PSEUDO_KEYS, ...options.filterAttrs]` array each render. Now memoized into a single `Set` via `useMemo` (all three sources are stable for the instance).
   - **elements/List** — built a module-scope `Set` from the constant `Iterator.RESERVED_PROPS`.
   - **attrs** — built the `Set` once in the factory closure from `options.filterAttrs` (fixed at component-config time).
@@ -153,7 +152,6 @@
 - [#244](https://github.com/vitus-labs/ui-system/pull/244) [`804dd0e`](https://github.com/vitus-labs/ui-system/commit/804dd0e2bd9709c61766abeb3b9f4519a0d949f1) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Three small structural cleanups in `elements`. No public API or behavioural changes.
 
   **Changes**
-
   1. **Iterator: fuse `filterValidItems` + `detectKind` into one scan** (`helpers/Iterator/component.tsx`). The previous code allocated an intermediate filtered array, then iterated it again to detect whether the surviving items were uniformly simple (string/number) or complex (objects). The new `filterAndDetectKind` builds the filtered array and detects kind in a single pass, then early-exits on mixed shape. Saves one full array allocation + traversal per data-driven Iterator render. The 48 existing Iterator tests cover the behaviour; all still pass.
 
   2. **Text: drop the per-render `renderContent` closure** (`Text/component.tsx`). The component was creating a wrapper function inside its render body and immediately calling it. Inlined the JSX directly — same output shape, one fewer function allocation per render.
@@ -161,7 +159,6 @@
   3. **Overlay: hoist the `closeOn` click-kinds array** (`Overlay/useOverlay.tsx`). The click-listener `useEffect` was allocating a fresh `['click', 'clickOnTrigger', 'clickOutsideContent']` array on every re-run for an `Array.includes` check. Replaced with a module-scoped `ReadonlySet` checked via `Set.has`. Same semantics, one fewer allocation per effect re-run.
 
   **Verification**
-
   - 271 elements tests pass (no new tests added — the existing suite covers all three changes)
   - 2694 monorepo tests pass
   - `bun run lint`, `bun run typecheck`, `bun run pkgs:build` all green
@@ -181,7 +178,6 @@
   **What changed**
 
   Iterator and List previously declared three call signatures (Simple, Object, Children). After 2.5.0 fixed the iterator-prop types for forwarding, one residual remained: `(typeof Wrapper)['$$types']['data']` — derived via rocketstyle's 4-overload-aware `ExtractProps` — is a wide union of every overload's `data`. Passing it back into `<List data={…}>` had no overload to bind to:
-
   - Simple wants `SimpleValue[]` — union too wide.
   - Object wants `ObjectValue[]` — union too wide.
   - Children doesn't take `data` and requires `children` — fails.
@@ -227,7 +223,6 @@
   ```
 
   The `?: never` markers are dropped. `valueName`, `children`, `data`, `component`, `itemKey`, `itemProps`, `wrapProps` now share compatible signatures across all three branches:
-
   - `valueName?: string` on every branch (was: `?: never` on Object/Children).
   - `children?: ReactNode` on Simple/Object (was: `?: never`).
   - `data?: Array<…>`, `component?: ElementType` on Children (was: `?: never`).
@@ -236,13 +231,11 @@
   **Trade-off (what's lost)**
 
   Direct call-site discrimination:
-
   - `<List data={users} valueName="x" />` no longer errors (was: rejected because `valueName` is meaningless on object iteration). Runtime still ignores valueName for object arrays; the call is type-safe but semantically a no-op.
   - `<List data={users}>{kids}</List>` no longer errors (was: rejected because data + children mode-mix). Runtime still picks data-iteration.
   - Per-`T` narrowing inside `itemProps` / `wrapProps` callbacks goes away (item is `LooseItem`, not `User`). Direct callers add an explicit annotation if they need concrete-T access: `itemProps={(item: User) => …}`.
 
   What's kept:
-
   - Discrimination via `data`'s element type (Simple vs Object) still applies — overload resolution picks the right branch.
   - ChildrenProps's `children: ReactNode` (required) still differentiates the children mode at call sites that provide it.
   - `keyof T` narrowing on `itemKey` for the Object branch (direct callers benefit from key-completion against concrete T).

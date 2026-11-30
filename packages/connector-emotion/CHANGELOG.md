@@ -1,5 +1,9 @@
 # @vitus-labs/connector-emotion
 
+## 2.9.1
+
+No changes in this release.
+
 ## 2.9.0
 
 No changes in this release.
@@ -9,12 +13,11 @@ No changes in this release.
 ### Patch Changes
 
 - [#371](https://github.com/vitus-labs/ui-system/pull/371) [`522f968`](https://github.com/vitus-labs/ui-system/commit/522f9685a639f9f2a8de0c8e57bd2a3c6c68c17b) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix Emotion `keyframes` interpolation and `createGlobalStyle` theme access.
-  
   - `css` stringified Emotion `keyframes` objects (`_EMO_name_@keyframes…_EMO_`), producing broken CSS for `animation: ${kf} 1s`. Style objects are now preserved and serialized through Emotion's own `css`.
   - `createGlobalStyle` did not receive the context theme, so `({ theme }) => …` interpolations threw under `ThemeProvider`. It now injects `useTheme()` (an explicit `theme` prop still wins).
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -23,18 +26,18 @@ No changes in this release.
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
