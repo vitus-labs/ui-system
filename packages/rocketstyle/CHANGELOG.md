@@ -1,5 +1,9 @@
 # @vitus-labs/rocketstyle
 
+## 2.9.2
+
+No changes in this release.
+
 ## 2.9.1
 
 ### Patch Changes
