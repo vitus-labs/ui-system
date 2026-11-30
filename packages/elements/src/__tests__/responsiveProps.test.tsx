@@ -319,12 +319,30 @@ describe('Element responsive props', () => {
   })
 
   describe('alignment values', () => {
+    it('emits space-evenly for spaceEvenly on both axes', () => {
+      render(
+        <Element
+          alignX="spaceEvenly"
+          alignY="spaceEvenly"
+          direction="inline"
+          beforeContent="a"
+          data-testid="el"
+        >
+          content
+        </Element>,
+        { wrapper },
+      )
+      const style = getComputedStyle(screen.getByTestId('el'))
+      expect(style.justifyContent).toBe('space-evenly')
+    })
+
     const alignXValues = [
       'left',
       'center',
       'right',
       'spaceBetween',
       'spaceAround',
+      'spaceEvenly',
       'block',
     ] as const
 
@@ -334,6 +352,7 @@ describe('Element responsive props', () => {
       'bottom',
       'spaceBetween',
       'spaceAround',
+      'spaceEvenly',
       'block',
     ] as const
 

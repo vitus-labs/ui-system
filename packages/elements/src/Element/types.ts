@@ -137,7 +137,7 @@ export type Props = Partial<{
    * with respect to root element **horizontally**.
    *
    * Can be one of the following **flex** values `left` | `center` | `right` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   alignX: AlignX
 
@@ -146,7 +146,7 @@ export type Props = Partial<{
    * are aligned within it's inner wrapper **horizontally**.
    *
    * Can be one of the following **flex** values `left` | `center` | `right` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   contentAlignX: AlignX
 
@@ -154,7 +154,7 @@ export type Props = Partial<{
    * Defines how `beforeContent` children are aligned within it's inner wrapper **horizontally**.
    *
    * Can be one of the following **flex** values `left` | `center` | `right` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   beforeContentAlignX: AlignX
 
@@ -162,7 +162,7 @@ export type Props = Partial<{
    * Defines how `afterContent` children are aligned within it's inner wrapper **horizontally**.
    *
    * Can be one of the following **flex** values `left` | `center` | `right` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   afterContentAlignX: AlignX
 
@@ -171,7 +171,7 @@ export type Props = Partial<{
    * with respect to root element **vertically**.
    *
    * Can be one of the following **flex** values `top` | `center` | `bottom` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   alignY: AlignY
 
@@ -180,7 +180,7 @@ export type Props = Partial<{
    * are aligned within it's inner wrapper **vertically**.
    *
    * Can be one of the following **flex** values `top` | `center` | `bottom` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   contentAlignY: AlignY
 
@@ -188,7 +188,7 @@ export type Props = Partial<{
    * Defines how `beforeContent` children are aligned within it's inner wrapper **vertically**.
    *
    * Can be one of the following **flex** values `top` | `center` | `bottom` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   beforeContentAlignY: AlignY
 
@@ -196,7 +196,7 @@ export type Props = Partial<{
    * Defines how `afterContent` children are aligned within it's inner wrapper **vertically**.
    *
    * Can be one of the following **flex** values `top` | `center` | `bottom` | `spaceBetween` |
-   * `spaceAround` | `block`
+   * `spaceAround` | `spaceEvenly` | `block`
    */
   afterContentAlignY: AlignY
 

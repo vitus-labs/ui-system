@@ -42,6 +42,7 @@ export type ContentAlignX =
   | 'right'
   | 'spaceBetween'
   | 'spaceAround'
+  | 'spaceEvenly'
   | 'block'
 
 export type ContentAlignY =
@@ -50,6 +51,7 @@ export type ContentAlignY =
   | 'bottom'
   | 'spaceBetween'
   | 'spaceAround'
+  | 'spaceEvenly'
   | 'block'
 
 export type ContentDirection =
