@@ -1,5 +1,11 @@
 # @vitus-labs/elements
 
+## 2.9.2
+
+### Patch Changes
+
+- [#428](https://github.com/vitus-labs/ui-system/pull/428) [`a6b2d5e`](https://github.com/vitus-labs/ui-system/commit/a6b2d5e0d27ab889a9643e0396240b8eea13d5d4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - `Element`'s `alignX` / `alignY` (and the `content*` / `beforeContent*` / `afterContent*` variants) now accept `'spaceEvenly'` in their types. It already rendered `space-evenly` at runtime since 2.9.1, but TypeScript rejected it.
+
 ## 2.9.1
 
 No changes in this release.
