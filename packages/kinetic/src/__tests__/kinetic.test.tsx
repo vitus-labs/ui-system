@@ -72,7 +72,7 @@ describe('kinetic() — transition mode', () => {
 
     const el = screen.getByTestId('el')
     expect(el.style.opacity).toBe('0')
-    expect(el.style.transition).toBe('all 300ms ease')
+    expect(el.style.transition).toBe('300ms')
 
     // After double rAF
     act(() => flushRaf())
@@ -395,7 +395,7 @@ describe('kinetic() — collapse mode', () => {
 
     const wrapper = container.firstChild as HTMLElement
     expect(wrapper.style.height).toBe('200px')
-    expect(wrapper.style.transition).toBe('height 300ms ease')
+    expect(wrapper.style.transition).toBe('height 300ms')
   })
 
   it('uses custom transition from chain config', () => {

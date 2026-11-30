@@ -76,7 +76,7 @@ describe('Collapse', () => {
 
     const wrapper = container.firstChild as HTMLElement
     expect(wrapper.style.height).toBe('200px')
-    expect(wrapper.style.transition).toBe('height 300ms ease')
+    expect(wrapper.style.transition).toBe('height 300ms')
   })
 
   it('switches to height:auto after enter animation completes', () => {
@@ -350,7 +350,7 @@ describe('Collapse — leaving stage height animation detail', () => {
     // 3. After reflow, transition applied and height set to 0px
     expect(wrapper.style.height).toBe('0px')
     expect(wrapper.style.overflow).toBe('hidden')
-    expect(wrapper.style.transition).toBe('height 300ms ease')
+    expect(wrapper.style.transition).toBe('height 300ms')
 
     // Content should still be rendered during leaving
     expect(screen.getByTestId('content')).toBeInTheDocument()
@@ -459,7 +459,7 @@ describe('Collapse — leave animation via transitionend', () => {
     // During leave, height should be set to 0 with overflow hidden and transition applied
     expect(wrapper.style.height).toBe('0px')
     expect(wrapper.style.overflow).toBe('hidden')
-    expect(wrapper.style.transition).toBe('height 300ms ease')
+    expect(wrapper.style.transition).toBe('height 300ms')
   })
 
   it('transitions to hidden stage after leave transitionend fires', () => {

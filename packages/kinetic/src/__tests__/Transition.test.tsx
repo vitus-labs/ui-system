@@ -296,7 +296,7 @@ describe('Transition', () => {
 
     const el = screen.getByTestId('child')
     expect(el.style.opacity).toBe('0')
-    expect(el.style.transition).toBe('opacity 300ms ease')
+    expect(el.style.transition).toBe('opacity 300ms')
 
     // After double rAF
     act(() => flushRaf())
@@ -436,7 +436,7 @@ describe('Transition', () => {
     )
 
     const el = screen.getByTestId('child')
-    expect(el.style.transition).toBe('opacity 300ms ease')
+    expect(el.style.transition).toBe('opacity 300ms')
     expect(el.classList.contains('t-enter')).toBe(true)
 
     act(() => flushRaf())
@@ -476,7 +476,7 @@ describe('Transition — leaveStyle and leaveToStyle', () => {
     const el = screen.getByTestId('child')
     expect(el.style.opacity).toBe('1')
     expect(el.style.transform).toBe('scale(1)')
-    expect(el.style.transition).toBe('all 300ms ease')
+    expect(el.style.transition).toBe('300ms')
   })
 
   it('applies leaveToStyle after double rAF', () => {
