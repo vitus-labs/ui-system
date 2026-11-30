@@ -16,7 +16,8 @@
       "package": "com.vituslabs.nativeexample"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-status-bar"
     ]
   }
 }

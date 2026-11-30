@@ -126,7 +126,7 @@ describe('settled stages restore the inline styles a phase wrote', () => {
       transform: 'rotate(45deg)',
     }
     const { el } = enterOnce(fadeUp, style)
-    expect(el.style.transform).toBe('translateY(0)')
+    expect(el.style.transform).toBe('translateY(0px)')
     act(() => fire(el))
     expect({
       transition: el.style.transition,
@@ -265,7 +265,7 @@ describe('reversing an in-flight phase', () => {
     })
     rerender(ui(false))
     expect(writes).toEqual([])
-    expect(el.style.transition).toBe('all 200ms ease-in')
+    expect(el.style.transition).toBe('200ms ease-in')
     act(() => flushRaf())
     expect(writes).toEqual(['0'])
   })
@@ -493,7 +493,7 @@ describe('SSR with appear renders the start state', () => {
     expect(errors).toEqual([])
     // the client then animates from there
     const el = host.querySelector('[data-t]') as HTMLElement
-    expect(el.style.transition).toBe('all 300ms ease-out')
+    expect(el.style.transition).toBe('300ms ease-out')
     act(() => flushRaf())
     expect(el.style.opacity).toBe('1')
   })

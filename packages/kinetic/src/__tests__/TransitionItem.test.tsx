@@ -70,7 +70,7 @@ describe('TransitionItem — style-based enter', () => {
 
     const el = screen.getByTestId('child')
     expect(el.style.opacity).toBe('0')
-    expect(el.style.transition).toBe('opacity 300ms ease')
+    expect(el.style.transition).toBe('opacity 300ms')
   })
 
   it('applies enterToStyle after rAF on entering', () => {
@@ -467,7 +467,7 @@ describe('TransitionItem — entered stage cleanup', () => {
     )
 
     const el = screen.getByTestId('child')
-    expect(el.style.transition).toBe('opacity 300ms ease')
+    expect(el.style.transition).toBe('opacity 300ms')
     expect(el.classList.contains('t-enter')).toBe(true)
 
     // Complete the transition
@@ -506,7 +506,7 @@ describe('TransitionItem — appear=true', () => {
 
     const el = screen.getByTestId('child')
     expect(el.style.opacity).toBe('0')
-    expect(el.style.transition).toBe('opacity 300ms ease')
+    expect(el.style.transition).toBe('opacity 300ms')
 
     // After double rAF, enterToStyle is applied
     act(() => flushRaf())
