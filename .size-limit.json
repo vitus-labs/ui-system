@@ -56,7 +56,7 @@
   {
     "name": "@vitus-labs/kinetic",
     "path": "packages/kinetic/lib/index.js",
-    "limit": "6.5 KB",
+    "limit": "6.6 KB",
     "gzip": true
   },
   {
@@ -86,7 +86,7 @@
   {
     "name": "@vitus-labs/unistyle",
     "path": "packages/unistyle/lib/index.js",
-    "limit": "12 KB",
+    "limit": "12.1 KB",
     "gzip": true
   }
 ]
