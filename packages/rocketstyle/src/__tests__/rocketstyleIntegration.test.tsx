@@ -1,5 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { Provider as CoreProvider, config } from '@vitus-labs/core'
+import {
+  Provider as CoreProvider,
+  config,
+  render as coreRender,
+} from '@vitus-labs/core'
 import { forwardRef, type ReactNode } from 'react'
 import { vi } from 'vitest'
 import Provider from '../context/context'
@@ -221,6 +225,18 @@ describe('chaining methods', () => {
     expect(darkResult.mode).toBe('dark')
     expect(darkResult.isLight).toBe(false)
     expect(darkResult.isDark).toBe(true)
+  })
+
+  it('.attrs() callback helpers expose core render as `render`', () => {
+    const WithRender = Button.attrs(
+      (_props: any, _theme: any, helpers: any) => ({
+        hasRender: helpers.render === coreRender,
+        hasCreateElement: 'createElement' in helpers,
+      }),
+    )
+    const result = WithRender.getDefaultAttrs({}, {}, 'light')
+    expect(result.hasRender).toBe(true)
+    expect(result.hasCreateElement).toBe(false)
   })
 })
 

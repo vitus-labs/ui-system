@@ -8,6 +8,6 @@ export type AttrsCb<A, T> = (
     mode?: ThemeModeKeys
     isDark?: boolean
     isLight?: boolean
-    createElement: typeof render
+    render: typeof render
   },
 ) => Partial<A>
