@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@vitus-labs/hooks'
 import { type CSSProperties, useRef } from 'react'
 import type {
   ClassTransitionProps,
@@ -244,26 +245,47 @@ export const mergeLeaving = <E>(
 }
 
 // Stagger: `onAfterLeave` fires once every child that actually started
-// leaving has finished (a child added mid-leave never leaves).
+// leaving has finished (a child added mid-leave never leaves). Under reduced
+// motion each child's leave + after-leave run back to back in one commit, so
+// the set would empty after the FIRST child: there the check is held (`b`)
+// until a microtask after that commit, when every sibling has registered.
+// `show` coming back resets `b`, dropping a held check.
 export const useLeaveTracker = (show: boolean) => {
-  const t = useRef<{ s: Set<unknown>; f?: boolean }>({ s: new Set() }).current
+  const reduced = useReducedMotion()
+  const t = useRef<{ s: Set<unknown>; f?: boolean; b?: object }>({
+    s: new Set(),
+  }).current
   if (show) {
     t.s.clear()
-    t.f = false
+    t.f = t.b = undefined
   }
-  return (k: unknown, cb: Partial<TransitionCallbacks>) => ({
-    onLeave: () => {
-      t.s.add(k)
-      cb.onLeave?.()
-    },
-    onAfterLeave: () => {
-      t.s.delete(k)
+  return (k: unknown, cb: Partial<TransitionCallbacks>) => {
+    const done = () => {
       if (!t.s.size && !t.f) {
         t.f = true
         cb.onAfterLeave?.()
       }
-    },
-  })
+    }
+    return {
+      onLeave: () => {
+        t.s.add(k)
+        if (reduced && !t.b) {
+          const b = (t.b = {})
+          queueMicrotask(() => {
+            if (t.b === b) {
+              t.b = undefined
+              done()
+            }
+          })
+        }
+        cb.onLeave?.()
+      },
+      onAfterLeave: () => {
+        t.s.delete(k)
+        if (!t.b) done()
+      },
+    }
+  }
 }
 
 /** Dev-only console warning (stripped from production builds). */

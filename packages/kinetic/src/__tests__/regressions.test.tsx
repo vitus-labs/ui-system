@@ -590,20 +590,61 @@ describe('Stagger callbacks', () => {
     expect(onAfterLeave).toHaveBeenCalledTimes(1)
   })
 
-  it('onAfterLeave fires once under reduced motion', () => {
+  it('onAfterLeave fires once under reduced motion, after the last child', async () => {
     setReduced(true)
-    const onAfterLeave = vi.fn()
+    const log: string[] = []
+    const onLeave = () => log.push('leave')
+    const onAfterLeave = vi.fn(() => log.push('afterLeave'))
+    const p = { ...fadeUp, onLeave, onAfterLeave }
     const { rerender } = render(
-      <Stagger show {...fadeUp} onAfterLeave={onAfterLeave}>
+      <Stagger show {...p}>
         {kids(['a', 'b', 'c'])}
       </Stagger>,
     )
     rerender(
-      <Stagger show={false} {...fadeUp} onAfterLeave={onAfterLeave}>
+      <Stagger show={false} {...p}>
         {kids(['a', 'b', 'c'])}
       </Stagger>,
     )
+    await act(async () => {})
     expect(onAfterLeave).toHaveBeenCalledTimes(1)
+    expect(log).toEqual(['leave', 'leave', 'leave', 'afterLeave'])
+  })
+
+  it('kinetic().stagger() onAfterLeave fires after the last child under reduced motion', async () => {
+    setReduced(true)
+    const S = kinetic('ul').preset(fadeUp).stagger()
+    const log: string[] = []
+    const ui = (show: boolean) => (
+      <S
+        show={show}
+        onLeave={() => log.push('leave')}
+        onAfterLeave={() => log.push('afterLeave')}
+      >
+        {['a', 'b', 'c'].map((k) => (
+          <li key={k}>{k}</li>
+        ))}
+      </S>
+    )
+    const { rerender } = render(ui(true))
+    rerender(ui(false))
+    await act(async () => {})
+    expect(log).toEqual(['leave', 'leave', 'leave', 'afterLeave'])
+  })
+
+  it('a held reduced-motion onAfterLeave is dropped when show flips back', async () => {
+    setReduced(true)
+    const onAfterLeave = vi.fn()
+    const ui = (show: boolean) => (
+      <Stagger show={show} {...fadeUp} onAfterLeave={onAfterLeave}>
+        {kids(['a', 'b'])}
+      </Stagger>
+    )
+    const { rerender } = render(ui(true))
+    rerender(ui(false))
+    rerender(ui(true))
+    await act(async () => {})
+    expect(onAfterLeave).not.toHaveBeenCalled()
   })
 
   it('onAfterEnter fires once (last child), like kinetic().stagger()', () => {
