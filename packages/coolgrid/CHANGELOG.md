@@ -1,11 +1,20 @@
 # @vitus-labs/coolgrid
 
+## 2.9.1
+
+### Patch Changes
+
+- [#426](https://github.com/vitus-labs/ui-system/pull/426) [`158c340`](https://github.com/vitus-labs/ui-system/commit/158c34003417b3b60f12b2b64a6c13f10c0789be) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Follow-up fixes:
+  - **unistyle / coolgrid**: `spaceEvenly` is now mapped to `space-evenly` in `ALIGN_CONTENT_MAP_X` / `ALIGN_CONTENT_MAP_Y`. coolgrid's `contentAlignX="spaceEvenly"` (already allowed by its type) was silently ignored; Element's `alignX` / `alignY` / `content*Align*` props accept it too.
+  - **unistyle**: theme property types now accept values that `value()` already passed through at runtime — `var(--x)` (also for colors), `clamp()`, `min()`, `max()`, and the `ch`, `cm`, `mm`, `in`, `pt`, `pc` units.
+  - **kinetic**: with reduced motion, `<Stagger>` / `kinetic().stagger()` fired `onAfterLeave` after the first child left instead of after the last (every child's leave completes synchronously in one commit). It now fires once, after all children.
+  - **rocketstyle**: the `.attrs()` callback helpers type (`AttrsCb`) named `createElement`, but the runtime passes core's `render` as `helpers.render`. The type now matches the implementation.
+
 ## 2.9.0
 
 ### Patch Changes
 
 - [#402](https://github.com/vitus-labs/ui-system/pull/402) [`dd04b9f`](https://github.com/vitus-labs/ui-system/commit/dd04b9fc925ab10024f0a7dc833ec1dac4df52ea) Thanks [@vitbokisch](https://github.com/vitbokisch)! - **unistyle** — responsive pipeline fixes from the 2026-11 audit:
-  
   - `makeItResponsive` no longer resolves CSS results with empty props when breakpoints exist. Styles whose CSS contains a function interpolation (`extendCss` callbacks, `colCss` / `rowCss`, Element `css` callbacks reading `props.theme`) now take the unoptimized path and resolve with real render-time props instead of silently rendering the wrong value or dropping the line.
   - A `css\`…\`` result (or any non-plain object) used as a theme value is no longer mistaken for a breakpoint map and dropped.
   - The output cache is scoped per `styles` function and `normalize` flag: two components sharing one theme object no longer share output.
@@ -13,7 +22,7 @@
   - `createMediaQueries` defaults `rootSize` to 16 (a missing `rootSize` produced `NaNem`).
   - The breakpoint delta optimizer re-emits declarations reset by related properties at an intermediate breakpoint (`border-top` / `border-color`, `border-width` / `border-top`, `grid-area` / `grid-row`, logical / physical sides such as `margin-inline-start` / `margin-left`), and ignores `/* … */` comments.
   - Faster responsive cache misses: family-indexed delta invalidation, key-indexed `styles()` descriptor lookup, and a bounded content-keyed cache for fresh plain-data theme objects.
-  
+
   **coolgrid** — `Col` clamps `size` to `columns`, so `size > columns` no longer produces a width over 100%.
 
 ## 2.8.0
@@ -23,7 +32,7 @@
 - [#373](https://github.com/vitus-labs/ui-system/pull/373) [`919c556`](https://github.com/vitus-labs/ui-system/commit/919c55608b85fb99b1cf9704e1054df9a18bd220) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Col: use the same relative unit for gap in width calc and margin, hide size-0 columns with `display: none` (no longer focusable off-screen), and native Row now calls a user-supplied `onLayout`.
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -32,18 +41,18 @@
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
@@ -59,7 +68,6 @@
 ### Patch Changes
 
 - [#276](https://github.com/vitus-labs/ui-system/pull/276) [`d25e339`](https://github.com/vitus-labs/ui-system/commit/d25e3393a7af48c2367986a6e77f70b2812235c0) Thanks [@vitbokisch](https://github.com/vitbokisch)! - - `elements/Overlay`: strip `body.overflow` management from `useScrollReposition`. `useScrollLock` is now the sole owner, gated on `isContentLoaded`. Fixes a silent permanent scroll-lock on async-mount modals.
-
   - `elements/Overlay/useOverlay`: remove `prevFocusRef` (set, never read) and its dead effect.
   - `kinetic`: `Transition.tsx` honors the `delay` prop (was advertised, ignored on web).
   - `hooks`: drop `useFocus` and `useHover` from the native re-exports — they return DOM-only handler names that no RN component fires.
@@ -70,17 +78,14 @@
   **Correctness fix (kinetic)** — `nextFrame` now returns a canceller that aborts both rAFs. The prior implementation returned only the OUTER rAF id, so cleanup left the inner rAF live and the transition callback fired against potentially-stale or detached elements on fast toggles (open-while-closing, StrictMode double-invoke). All 6 call sites in `Transition` / `TransitionItem` / `TransitionRenderer` updated in lockstep.
 
   **Memory hygiene**
-
   - `styler`: `sheet.insertCache` and `sheet.prepareCache` were keyed by full cssText (200–5000 B per entry) and only cleared by HMR/SSR hooks — long-running SPAs accumulated every unique cssText forever. `evictIfNeeded()` now bounds all three caches via the existing `evictMapByPercent`.
   - `kinetic`: `splitCache` (className → string[] memoization) was unbounded module-level Map; now capped at 256 entries with the same oldest-10%-evict pattern.
 
   **Per-render allocations**
-
   - `coolgrid`: `omitCtxKeys` rebuilt a 10-key Set on every Container/Row/Col render (5 components, web + native). Now uses a module-scope `CONTEXT_KEYS_SET`, matching the `omitKeysSet`/`filterAttrsSet` pattern from PR [#268](https://github.com/vitus-labs/ui-system/issues/268).
   - `connector-native`: `styled` re-spread `forwardedProps` into `createElement` despite the object being freshly allocated one line earlier and held by no caller. Now mutates directly (mirrors the styler rawProps-mutation trick); also hoists the `shouldForwardProp` resolution to component-creation time.
 
   **Algorithmic / consistency**
-
   - `rocketstyle`: `removeNullableValues` was O(n²) (`.filter().reduce(spread)` allocates a fresh accumulator per step). Now O(n) single-pass, matching the sibling implementation in `@vitus-labs/attrs`.
   - `kinetic`: `parseTransformString` allocated a fresh stateful `RegExp` on every call. `TRANSFORM_RE` now hoisted to module scope (mirrors the existing `EASING_NAMES` pattern in the same file); `lastIndex` reset per use.
 
@@ -93,12 +98,10 @@
 - [#245](https://github.com/vitus-labs/ui-system/pull/245) [`5540257`](https://github.com/vitus-labs/ui-system/commit/5540257276936fc226be8ee28859d63d0d1f5737) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Two small structural cleanups in `useContext.tsx`. No public API or behavioural changes.
 
   **Changes**
-
   1. **Drop the `pickThemeProps` wrapper.** It was a one-line indirection around `pick(props, keywords)` used at a single call site. Inlined the `pick` call and removed the unused `PickThemeProps` exported type (no external consumers — `useContext.tsx` is not re-exported from `index.ts`).
   2. **`getGridContext`: direct property access on `props` for top-level keys.** Callers always pass a plain object (a `pick()` result or a user-supplied literal), so `(props as Obj).columns` is equivalent to `get(props, 'columns')` but skips `get`'s path-parsing + safety-guard loop. The nested theme lookups (`'grid.columns'` / `'coolgrid.columns'`) still go through `get` because they have real nested paths.
 
   **Verification**
-
   - 77 coolgrid tests pass (no new tests — the existing suite covers `getGridContext`, `useGridContext`, and the Container/Row/Col consumer paths)
   - 2688 monorepo tests pass
   - `bun run lint`, `bun run typecheck` clean

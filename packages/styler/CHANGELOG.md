@@ -1,11 +1,15 @@
 # @vitus-labs/styler
 
+## 2.9.1
+
+No changes in this release.
+
 ## 2.9.0
 
 ### Minor Changes
 
 - [#403](https://github.com/vitus-labs/ui-system/pull/403) [`a9ebec7`](https://github.com/vitus-labs/ui-system/commit/a9ebec75b5c3c07d58074f0f55aa7ab25f55201c) Thanks [@vitbokisch](https://github.com/vitbokisch)! - `styled(StyledComponent)` now folds into a single component at creation time (styled-components v6 semantics): the base template is followed by the extension in one rule, so the extension deterministically wins, `$`-transient props reach the base interpolations, and `${Base}` selectors still match extensions. `styled(NonStyledComponent)` and wrappers that hoist statics are unchanged. Dynamic styled components no longer forward the injected context `theme` to custom component targets (matches the static path).
-  
+
   Released as a minor because both changes can alter existing output: an extension that relied on the base winning a specificity tie now loses to the extension, and a custom component that read the injected `theme` prop should call `useTheme()` instead (an explicitly passed `theme` prop is still forwarded).
 
 ### Patch Changes
@@ -34,7 +38,7 @@
   - core: `init()` only resets optional engine members (`keyframes`, `createGlobalStyle`, `useTheme`) when a full engine (`css` + `styled`) is supplied, so partial `init()` calls keep them.
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -43,18 +47,18 @@
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
@@ -68,7 +72,6 @@
 - [#296](https://github.com/vitus-labs/ui-system/pull/296) [`d9af6fb`](https://github.com/vitus-labs/ui-system/commit/d9af6fb6eb39dee9970fe686945ed6b978c46286) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Deep repo audit: 6 parallel auditors (memory leaks / wasted re-renders / correctness bugs / perf / bundle / security) followed by verified fixes across 8 packages. 27 new regression tests; 2821 total pass.
 
   **Correctness bugs fixed**
-
   - **styler `normalizeCSS`**: the line-comment guard only protected `//` immediately after `:`, so protocol-relative URLs (`url(//cdn...)`), path double-slashes, and string contents (`content: "//"`, `content: "a  b"`) were truncated or collapsed. The scanner now tracks quoted-string and `url(...)` state and preserves those spans verbatim.
   - **styler `splitAtRules`/`splitRules`**: brace counting ignored quotes, so `content: "{"` corrupted depth tracking — an `@media` block after it was never extracted and its styles silently dropped in production (`insertRule` rejects the nested form). Both scanners now skip quoted spans (escape-aware).
   - **attrs + rocketstyle ref forwarding**: `useImperativeHandle(ref, () => internalRef.current, [])` snapshotted the node once at mount — after a host remount (e.g. `tag="div"` → `tag="button"`) the consumer's ref kept the detached old node. Replaced with a merged callback ref that re-fires per attach/detach, so refs always track the live node.
@@ -76,7 +79,6 @@
   - **hooks `useControllableState`**: functional updates computed from the render-captured value, so two `setValue(p => p+1)` in one event handler yielded +1, and stale closures computed from old values. Updates now route through React's functional setState in uncontrolled mode with a current-value ref for the controlled branch and `onChange`.
 
   **Wasted re-renders fixed**
-
   - **unistyle Provider**: the context value `{ ...theme, __VITUS_LABS__: {...} }` was rebuilt every render, re-rendering every theme consumer whenever the Provider's parent re-rendered. Now memoized.
   - **core Provider**: the external engine's ThemeProvider received the raw `theme` prop instead of the `useStableValue`-stabilized one, piercing every styled component's memo when consumers pass inline theme literals. Now passes the stabilized object.
   - **rocketstyle `useTheme`**: the `theme = {}` destructure default allocated a fresh object per render in no-Provider apps, missing the ThemeManager WeakMap caches and invalidating `finalProps` useMemo on every render of every rocketstyle component. Now a module-scope stable sentinel.
@@ -85,11 +87,9 @@
   - **kinetic `Transition`**: a ~12-key config object was allocated every render but only consumed inside a `[stage, delay]` effect; now built inside the effect. `TransitionGroup` also prunes its cached `onAfterLeave` closure when a leaving key reappears (web + native).
 
   **Bundle**
-
   - **unistyle −1 000 B gzipped (−8.9%)**: 238 property descriptors carried a `css` field that was always exactly `camelToKebab(key)`; the field is now derived in one pass at module load.
 
   **Security hardening** (audit found zero vulnerabilities — prototype-pollution guards, SHA-pinned actions, React 19 style-children escaping all verified)
-
   - npm provenance attestations enabled (`NPM_CONFIG_PROVENANCE`) — the workflow already granted `id-token: write`; now it's actually used.
   - `release.yml` passes `publishedPackages` through `env:` instead of inline `${{ }}` interpolation (injection-safe convention).
   - styler README documents the trusted-interpolation contract (same model as styled-components/Emotion) with do/don't examples.
@@ -107,17 +107,14 @@
   **Correctness fix (kinetic)** — `nextFrame` now returns a canceller that aborts both rAFs. The prior implementation returned only the OUTER rAF id, so cleanup left the inner rAF live and the transition callback fired against potentially-stale or detached elements on fast toggles (open-while-closing, StrictMode double-invoke). All 6 call sites in `Transition` / `TransitionItem` / `TransitionRenderer` updated in lockstep.
 
   **Memory hygiene**
-
   - `styler`: `sheet.insertCache` and `sheet.prepareCache` were keyed by full cssText (200–5000 B per entry) and only cleared by HMR/SSR hooks — long-running SPAs accumulated every unique cssText forever. `evictIfNeeded()` now bounds all three caches via the existing `evictMapByPercent`.
   - `kinetic`: `splitCache` (className → string[] memoization) was unbounded module-level Map; now capped at 256 entries with the same oldest-10%-evict pattern.
 
   **Per-render allocations**
-
   - `coolgrid`: `omitCtxKeys` rebuilt a 10-key Set on every Container/Row/Col render (5 components, web + native). Now uses a module-scope `CONTEXT_KEYS_SET`, matching the `omitKeysSet`/`filterAttrsSet` pattern from PR [#268](https://github.com/vitus-labs/ui-system/issues/268).
   - `connector-native`: `styled` re-spread `forwardedProps` into `createElement` despite the object being freshly allocated one line earlier and held by no caller. Now mutates directly (mirrors the styler rawProps-mutation trick); also hoists the `shouldForwardProp` resolution to component-creation time.
 
   **Algorithmic / consistency**
-
   - `rocketstyle`: `removeNullableValues` was O(n²) (`.filter().reduce(spread)` allocates a fresh accumulator per step). Now O(n) single-pass, matching the sibling implementation in `@vitus-labs/attrs`.
   - `kinetic`: `parseTransformString` allocated a fresh stateful `RegExp` on every call. `TRANSFORM_RE` now hoisted to module scope (mirrors the existing `EASING_NAMES` pattern in the same file); `lastIndex` reset per use.
 
@@ -126,18 +123,15 @@
 - [#281](https://github.com/vitus-labs/ui-system/pull/281) [`4d301dd`](https://github.com/vitus-labs/ui-system/commit/4d301dd85507a1d7018d00eeb4ecc7e4cf0bafad) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Perf pass on the styler hot path — six micro-wins compounding to ~7-8% on SSR scenarios. Same engine, same output; no API or behavior changes.
 
   **`styled.ts` — dynamic render**
-
   - Drop `delete rawProps.theme` and replace with `Object.assign({ theme }, rawProps)` when `theme` isn't already provided. The `delete` was poisoning V8's hidden-class shape for every dynamic render's props object; the spread keeps the shape stable.
   - Lazy `useRef` init for the 2-slot LRU cache — one less object literal allocated per render before the first cache hit.
 
   **`sheet.ts` — `prepare()` / `insert()`**
-
   - 2-slot LRU in front of `prepareCache` and `insertCache`. Reference compare hits before `Map.get`'s hash + bucket walk, which matters on the typical SSR loop where the same component re-renders 500x with identical cssText.
   - No-`@` fast path: when cssText contains no `@`-rules and no `@layer` is configured (~95% of styled CSS), `prepare()` / `insert()` build the rule string directly and skip `splitAtRules` entirely (regex, linear scan, two intermediate arrays, map, spread — all gone).
   - `splitAtRules` inline `@`-prefix dispatch: replaced the `cssText.slice(i, i + 20)` + regex pattern with a 1-char `charCodeAt` gate that calls `startsWith` only on a match. No per-`@` allocation; `startsWith` is a V8 intrinsic.
 
   **`resolve.ts` — `normalizeCSS`**
-
   - 2-slot LRU in front of `normCache`. Same shape and rationale as the sheet caches — SSR loops alternate between very few cssText values.
 
   **Bench numbers** (median, single pass on the same machine; full table in `packages/styler/benchmarks/results.md`):
@@ -209,7 +203,6 @@
 - [#242](https://github.com/vitus-labs/ui-system/pull/242) [`c483cab`](https://github.com/vitus-labs/ui-system/commit/c483cabc569b31aca111f1bbb5e59e30801bbffc) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Five targeted hot-path optimizations across `styled`, `useCSS`, `sheet`, `resolve`, `shared`, and `forward`.
 
   **What changed**
-
   1. **`DynamicStyled` LRU-2 cacheRef** (`styled.ts`) — the previous single-slot ref missed every render when a prop alternates between two values (toggle / hover / animation frame), forcing repeated `getClassName` / `prepare` work even though both class names were already cached upstream. Two slots cover the alternation case without meaningfully growing per-instance state.
   2. **`splitAtRules` / `splitRules` char access** (`sheet.ts`) — `cssText[i]` allocates a fresh 1-char string in V8 per iteration; `cssText.charCodeAt(i)` returns a primitive. Material on long stylesheets with at-rule blocks.
   3. **`CSSResult._isDynamic` memoization** (`resolve.ts` + `shared.ts`) — `isDynamic` was rescanning the same nested CSSResult sub-trees every time a consumer (styled, useCSS, createGlobalStyle, nested interpolation) asked. Lazy-cache the result per instance; CSSResults are created once at module level and reused everywhere.
@@ -252,12 +245,10 @@
   **Other ideas explored and dropped**
 
   I also benched two other candidates in this round and dropped them after the numbers came in:
-
   1. **`normalizeCSS` slice-batching** (replace per-char `out += css[i]` with run-based `slice` appends): +19% on long CSS strings but **−15% on short CSS**. The flushRun closure overhead dominates for short inputs. Real-app CSS is mixed, so a net regression risk on the common medium-length case wasn't worth keeping.
   2. **`sheet.insertCache` / `prepareCache` split by `boost`** (avoid `${cssText}\0` allocation in boosted lookups): when measured fairly with pre-allocated maps (matching production class-field lifetimes), the delta was **+0.2%** — noise. The string allocation V8 paid was already amortized; doubling the map count for ~0 gain isn't worth the complexity.
 
   **Verification**
-
   - 393 styler tests pass (no new tests — existing `resolve` / nested-CSSResult coverage exercises the new memoized path)
   - 2689 monorepo tests pass
   - `bun run lint`, `bun run typecheck` clean
@@ -265,7 +256,6 @@
 - [#254](https://github.com/vitus-labs/ui-system/pull/254) [`60fc25c`](https://github.com/vitus-labs/ui-system/commit/60fc25c1c31526aead35a7156618ab5e2f8ac4e8) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Add behavioural lock-in tests for three perf-critical paths shipped earlier this session whose original tests were lost during PR [#242](https://github.com/vitus-labs/ui-system/issues/242)'s squash-merge.
 
   **What's tested**
-
   1. **`DynamicStyled` LRU-2 cacheRef alternation** (`styled.test.tsx`) — spy on `sheet.getClassName` and assert zero additional calls across 6 alternation renders after both slots prime. Locks in the LRU-2 cache-hit behaviour from PR [#242](https://github.com/vitus-labs/ui-system/issues/242). Without this, a future regression that quietly broke the two-slot ring buffer would only show up via downstream perf signals.
   2. **`CSSResult._isDynamic` memoization** (`shared.test.ts`) — four tests covering populate-on-first-call (static + dynamic), cache-on-subsequent-call (via sentinel mutation of `values`), and nested-CSSResult propagation. Locks in the PR [#242](https://github.com/vitus-labs/ui-system/issues/242) memo behaviour.
   3. **`CSSResult._staticResolved` cache** (`resolve.test.ts`) — four tests covering populate-on-first-resolveValue, cache-hit via sentinel mutation, no-cache for dynamic CSSResults, and fallthrough when `_isDynamic` is unclassified. Locks in the PR [#253](https://github.com/vitus-labs/ui-system/issues/253) static-resolve memoization.
@@ -277,7 +267,6 @@
   No production code changes; tests only.
 
   **Verification**
-
   - 403 styler tests pass (+10 from this PR)
   - 2699 monorepo tests pass
   - Coverage: lines 99.34%, statements 98.71%, branches 94.46%, functions 98.45% — all above thresholds

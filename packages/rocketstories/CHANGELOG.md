@@ -1,5 +1,9 @@
 # @vitus-labs/rocketstories
 
+## 2.9.1
+
+No changes in this release.
+
 ## 2.9.0
 
 No changes in this release.
@@ -11,7 +15,7 @@ No changes in this release.
 - [#372](https://github.com/vitus-labs/ui-system/pull/372) [`9606862`](https://github.com/vitus-labs/ui-system/commit/960686214dd5e5353dea900814e3af9c9505c4f6) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Correctness fixes: `isEqual` compares non-plain objects (Date/Map/Set/class instances) by reference instead of reporting distinct instances equal; rocketstyle `.theme()` keeps arrays and non-plain values intact and `.config({ inversed: false })` can now override `true`; rocketstories no longer re-prepends the prefix when chaining and `.config({ name })` takes effect.
 
 - [#386](https://github.com/vitus-labs/ui-system/pull/386) [`ddcbc69`](https://github.com/vitus-labs/ui-system/commit/ddcbc69f9c73cbbefb50e7f4b574312cd170a8eb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.8.0.
-  
+
   Build toolchain update only — the emitted JS and `.d.ts` are byte-identical
   to the 2.7.1 build for all 15 packages. No source or public API changes.
 
@@ -20,18 +24,18 @@ No changes in this release.
 ### Patch Changes
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.1.
-  
+
   Patch bump of the build toolchain — rolldown and rolldown-plugin-dts are
   unchanged from 2.7.0, so the emitted bundles are equivalent and every
   size budget still passes. No source or public API changes.
 
 - [#348](https://github.com/vitus-labs/ui-system/pull/348) [`5129bb8`](https://github.com/vitus-labs/ui-system/commit/5129bb8d88d7404b52d1b55c9cee7e492aa10649) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Rebuild on `@vitus-labs/tools-*` 2.7.0.
-  
+
   The build toolchain moves to rolldown 1.2.6 and rolldown-plugin-dts
   0.28.2, so the published bundles are regenerated. No source or public
   API changes — bundle sizes shift by tens of bytes and all size budgets
   still pass.
-  
+
   2.7.0 also drops `rollup-plugin-filesize` from `tools-rolldown`, which
   removes the `pacote` -> `cacache`/`sigstore`/`node-gyp` subtree from the
   install graph: 157 fewer packages and 5 fewer security advisories.
@@ -51,7 +55,6 @@ No changes in this release.
 - [#248](https://github.com/vitus-labs/ui-system/pull/248) [`faa0e47`](https://github.com/vitus-labs/ui-system/commit/faa0e471a2b0a003046fc4ba963dc517ecf4d8fb) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Five O(n²) → O(n) cleanups in the story-generation code paths. No public API or behavioural changes.
 
   **Changes**
-
   1. **`createControls`** (`utils/controls.ts`) — `Object.entries.reduce` with `return { ...acc, [key]: value }` per iteration was O(n²) (every assignment cloned the whole accumulator). Replaced with for-in + direct mutation.
   2. **`convertDimensionsToControls`** (`utils/controls.ts`) — same pattern. O(n²) → O(n).
   3. **`disableDimensionControls`** (`utils/controls.ts`) — nested `acc = { ...acc, ...disableControl(item) }` reduce was O(n²) over the _total_ number of dimension values. Replaced with two-level for-in walk. Removed the now-unused internal `disableControl` helper, and tightened the `dimensions` parameter type from `Record<string, boolean>` to `Record<string, Record<string, unknown>>` (the real runtime shape — the prior type lied about the input).
@@ -61,7 +64,6 @@ No changes in this release.
   These functions all run at story-creation time (once per story load in Storybook). For dimension-heavy components — typical design-system buttons run 4-8 dimensions with 5-10 values each — the O(n²) builds add up to thousands of unnecessary object clones.
 
   **Verification**
-
   - 136 rocketstories tests pass (no new tests — existing suite covers all five functions: `createControls`, `convertDimensionsToControls`, `disableDimensionControls`, `extractDefaultBooleanProps`, `parseProps` via the code-generation paths)
   - 2688 monorepo tests pass
   - `bun run lint`, `bun run typecheck` clean
