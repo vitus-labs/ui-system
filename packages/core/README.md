@@ -47,11 +47,16 @@ import { Provider } from '@vitus-labs/core'
 </Provider>
 ```
 
+> Core's Provider only passes `breakpoints` through. Responsive prop values
+> (`{ xs: 12, md: 6 }`, arrays) in elements / coolgrid / rocketstyle need the
+> pre-computed media queries that `Provider` from `@vitus-labs/unistyle` (also
+> re-exported by `@vitus-labs/coolgrid`) adds — use that one at your app root.
+
 **config / init** — configure the styling engine via a connector package. The `init()` function accepts the connector's exports and sets up the CSS-in-JS bridge.
 
 ```tsx
 import { init, config } from '@vitus-labs/core'
-import connector from '@vitus-labs/connector-styler'
+import * as connector from '@vitus-labs/connector-styler'
 
 // Initialize once at app startup
 init({ ...connector, component: 'div', textComponent: 'span' })

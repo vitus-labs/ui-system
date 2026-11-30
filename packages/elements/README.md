@@ -63,7 +63,7 @@ import { Element } from '@vitus-labs/elements'
 </Element>
 ```
 
-When only content is present (no beforeContent/afterContent), Element optimizes by skipping the inner wrapper layer.
+When only content is present (no beforeContent/afterContent), Element optimizes by skipping the inner wrapper layer. In that case the outer element **is** the content wrapper, so its layout comes from `contentDirection` / `contentAlignX` / `contentAlignY` (defaults `'rows'` / `'left'` / `'center'`), which take precedence over `direction` / `alignX` / `alignY`. `<Element direction="inline">{a}{b}</Element>` therefore still stacks its children — use `contentDirection="inline"` for a children-only Element. `direction` / `alignX` / `alignY` lay out the before / content / after slots once a slot is present.
 
 **Content props** (rendered in priority order: children > content > label):
 
@@ -214,10 +214,10 @@ import { Overlay } from '@vitus-labs/elements'
 | children | `ReactNode \| function` | — | Overlay content |
 | openOn | `'click' \| 'hover' \| 'manual'` | `'click'` | How to open |
 | closeOn | `'click' \| 'clickOnTrigger' \| 'clickOutsideContent' \| 'hover' \| 'manual'` | `'click'` | How to close |
-| type | `'dropdown' \| 'tooltip' \| 'popover' \| 'modal' \| 'custom'` | — | Positioning preset |
-| align | `'top' \| 'bottom' \| 'left' \| 'right'` | — | Primary alignment relative to trigger |
-| alignX | `'left' \| 'center' \| 'right'` | — | Horizontal alignment |
-| alignY | `'top' \| 'center' \| 'bottom'` | — | Vertical alignment |
+| type | `'dropdown' \| 'tooltip' \| 'popover' \| 'modal' \| 'custom'` | `'dropdown'` | Positioning preset |
+| align | `'top' \| 'bottom' \| 'left' \| 'right'` | `'bottom'` | Primary alignment relative to trigger |
+| alignX | `'left' \| 'center' \| 'right'` | `'left'` | Horizontal alignment |
+| alignY | `'top' \| 'center' \| 'bottom'` | `'bottom'` | Vertical alignment |
 | offsetX / offsetY | `number` | `0` | Margin from trigger |
 | closeOnEsc | `boolean` | `true` | Close on Escape key |
 | disabled | `boolean` | `false` | Disable open/close |
@@ -274,17 +274,17 @@ import { Util } from '@vitus-labs/elements'
 
 ## Responsive Values
 
-Every layout prop (direction, alignX, alignY, gap, block, equalCols) supports three formats:
+Every layout prop (direction, alignX, alignY, gap, block, equalCols and the `content*` / `beforeContent*` / `afterContent*` variants) supports three formats:
 
 ```tsx
 // Single value — all breakpoints
-<Element direction="inline" />
+<Element contentDirection="inline" />
 
 // Array — mobile-first, maps to breakpoints by position
-<Element direction={['rows', 'inline']} />
+<Element contentDirection={['rows', 'inline']} />
 
 // Object — explicit breakpoints
-<Element direction={{ xs: 'rows', md: 'inline', lg: 'inline' }} />
+<Element contentDirection={{ xs: 'rows', md: 'inline', lg: 'inline' }} />
 ```
 
 ## React Native
@@ -297,9 +297,10 @@ Elements includes a native entry point (`index.native.ts`) that excludes Portal 
 | ------- | ------- |
 | react | >= 19 |
 | react-dom | >= 19 |
-| @vitus-labs/core | * |
-| @vitus-labs/unistyle | * |
-| react-native | >= 0.76 (optional) |
+| @vitus-labs/core | ^2.9.0 |
+| @vitus-labs/unistyle | ^2.9.0 |
+
+`react-dom` is an optional peer (only Portal / Overlay need it); React Native is not a declared peer — the native entry point works with whatever `react-native` your app provides.
 
 ## License
 

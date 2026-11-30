@@ -121,8 +121,9 @@ import { value, values, stripUnit } from '@vitus-labs/unistyle'
 // value(input, rootSize?, outputUnit?) => string | number | null
 value(16)          // => '1rem'     (16 / 16)
 value(24)          // => '1.5rem'   (24 / 16)
-value(0)           // => '0'        (always unitless)
+value(0)           // => 0          (number zero, always unitless)
 value('2em')       // => '2em'      (string passthrough)
+value('var(--gap)') // => 'var(--gap)' (custom properties, clamp(), min(), ch… pass through)
 value(16, 16, 'px') // => '16px'
 
 // stripUnit(input, unitReturn?)

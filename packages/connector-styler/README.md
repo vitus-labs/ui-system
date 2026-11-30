@@ -33,7 +33,7 @@ npm install @vitus-labs/connector-styler @vitus-labs/styler
 
 ```tsx
 import { init } from '@vitus-labs/core'
-import connector from '@vitus-labs/connector-styler'
+import * as connector from '@vitus-labs/connector-styler'
 
 init({
   ...connector,
@@ -54,13 +54,14 @@ init({
 | `useCSS` | `@vitus-labs/styler` |
 | `provider` | `ThemeProvider` from `@vitus-labs/styler` |
 
-The default export spreads all of the above for convenient use with `init()`.
+There is no default export — import the namespace (`import * as connector`) and spread it into `init()`.
 
 ## Peer Dependencies
 
 | Package | Version |
 | ------- | ------- |
-| @vitus-labs/styler | * |
+| @vitus-labs/core | ^2.9.0 |
+| @vitus-labs/styler | ^2.9.0 |
 | react | >= 19 |
 
 ## License

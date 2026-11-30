@@ -1,8 +1,8 @@
-import { config, Provider } from '@vitus-labs/core'
+import { config } from '@vitus-labs/core'
 import { Element } from '@vitus-labs/elements'
 import { Row, Col } from '@vitus-labs/coolgrid'
 import rocketstyle from '@vitus-labs/rocketstyle'
-import { makeItResponsive, styles } from '@vitus-labs/unistyle'
+import { makeItResponsive, Provider, styles } from '@vitus-labs/unistyle'
 
 const { styled } = config
 

@@ -1,4 +1,8 @@
-import { getShouldBeEmpty, isInlineElement } from '../Element/utils'
+import {
+  getShouldBeEmpty,
+  isInlineElement,
+  resolveWrapperAxes,
+} from '../Element/utils'
 import { isWebFixNeeded } from '../helpers/Wrapper/utils'
 
 describe('isInlineElement', () => {
@@ -64,5 +68,46 @@ describe('isWebFixNeeded', () => {
 
   it('returns false for undefined', () => {
     expect(isWebFixNeeded(undefined)).toBe(false)
+  })
+})
+
+// Documented design (README "Element"): a children-only Element has no inner
+// wrapper, so the content* axes (always defaulted by the component) govern
+// its layout; direction/alignX/alignY apply once a before/after slot exists.
+describe('resolveWrapperAxes', () => {
+  it('uses the content axes for a simple (children-only) element', () => {
+    expect(
+      resolveWrapperAxes(
+        true,
+        'inline',
+        'center',
+        'top',
+        'rows',
+        'left',
+        'center',
+      ),
+    ).toEqual({
+      wrapperDirection: 'rows',
+      wrapperAlignX: 'left',
+      wrapperAlignY: 'center',
+    })
+  })
+
+  it('uses direction/alignX/alignY when a before/after slot is present', () => {
+    expect(
+      resolveWrapperAxes(
+        false,
+        'rows',
+        'center',
+        'top',
+        'inline',
+        'left',
+        'center',
+      ),
+    ).toEqual({
+      wrapperDirection: 'rows',
+      wrapperAlignX: 'center',
+      wrapperAlignY: 'top',
+    })
   })
 })

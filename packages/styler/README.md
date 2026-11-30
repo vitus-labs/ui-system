@@ -105,7 +105,7 @@ const Box = styled('div')`padding: 16px;`
 
 #### Ref forwarding
 
-All styled components forward refs via `React.forwardRef`:
+Styled components accept `ref` as a regular prop (React 19) — there is no `forwardRef` wrapper:
 
 ```tsx
 const Input = styled('input')`border: 1px solid #ccc;`
@@ -242,27 +242,31 @@ declare module '@vitus-labs/styler' {
 
 ### `sheet` & `createSheet`
 
-The singleton `sheet` manages CSS rule injection. For SSR, use `createSheet` for per-request isolation:
+The singleton `sheet` manages CSS rule injection. Every `styled()` component, `createGlobalStyle`, `keyframes` and `useCSS` writes to this one shared instance — it is not configurable per render or per request.
+
+**SSR needs no sheet handling.** On the server, components emit their CSS as React 19 `<style precedence>` elements inside the rendered markup (see [FOUC-free SSR](#fouc-free-ssr--static-export)), so each response carries its own styles. `sheet.getStyleTag()` / `getStyles()` stay empty on this path; they only return rules you pushed manually with `sheet.insert()`.
+
+`createSheet(options?)` creates a standalone `StyleSheet` instance. Styled components never write to it — it is only useful when you drive it yourself:
 
 ```tsx
 import { createSheet } from '@vitus-labs/styler'
 
-// Server-side rendering
-const sheet = createSheet()
-const html = renderToString(<App />)
-const styleTags = sheet.getStyleTag()  // <style data-vl="">...</style>
-sheet.reset()
+const manual = createSheet()
+const className = manual.insert('color: red;')
+const styleTag = manual.getStyleTag() // server: <style data-vl="">.vl-…{color: red;}</style>
+manual.reset()
 ```
 
 #### `@layer` support
 
-Wrap all scoped rules in a CSS Cascade Layer:
+The `layer` option wraps the rules an instance inserts in a CSS Cascade Layer:
 
 ```tsx
-import { createSheet } from '@vitus-labs/styler'
-
-const sheet = createSheet({ layer: 'components' })
+const layered = createSheet({ layer: 'components' })
+layered.insert('color: red;') // emitted as @layer components{.vl-…{color: red;}}
 ```
+
+Because styled components always use the shared, unlayered `sheet`, this does **not** put `styled()` output in a layer.
 
 #### HMR cleanup
 
@@ -284,7 +288,7 @@ Styler uses React 19's `<style precedence>` resource system. Each styled compone
 
 ### Static path (zero runtime cost)
 
-Templates with no function interpolations are resolved **once at component creation time**. The CSS class, rules, and `<style>` element are pre-computed and cached. The React component is a thin `forwardRef` wrapper that reuses the same cached element reference on every render.
+Templates with no function interpolations are resolved **once at component creation time**. The CSS class, rules, and `<style>` element are pre-computed and cached. The React component is a thin wrapper (with `ref` as a regular prop) that reuses the same cached element reference on every render.
 
 ```tsx
 // Class + <style> element computed once at import time, not on every render

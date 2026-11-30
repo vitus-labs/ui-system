@@ -102,8 +102,12 @@ export type Props = Partial<{
   gap: Responsive
 
   /**
-   * Defines a `gap` spacing between inner wrappers between `beforeContent`,
-   * `children` and `afterContent`
+   * Defines the flow of the inner wrappers `beforeContent`, `children` and
+   * `afterContent`.
+   *
+   * Only applies when `beforeContent` or `afterContent` is present. A
+   * children-only Element has no inner wrapper, so its layout comes from
+   * `contentDirection` (default `rows`), which takes precedence.
    */
   direction: Direction
 
