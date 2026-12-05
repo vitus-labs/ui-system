@@ -51,7 +51,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "@vitus-labs/tools-atlas": "2.8.0",
     "@vitus-labs/tools-lint": "2.8.0",
-    "@vitus-labs/tools-typescript": "2.8.0",
+    "@vitus-labs/tools-typescript": "2.9.1",
     "@vitus-labs/tools-vitest": "2.8.0",
     "csstype": "^3.2.4",
     "jsdom": "^31.0.1",

@@ -75,7 +75,7 @@
     "@vitus-labs/styler": "workspace:*",
     "@vitus-labs/tools-rolldown": "2.8.0",
     "@vitus-labs/tools-storybook": "2.8.0",
-    "@vitus-labs/tools-typescript": "2.8.0",
+    "@vitus-labs/tools-typescript": "2.9.1",
     "@vitus-labs/unistyle": "workspace:*",
     "jsdom": "^31.0.1",
     "tinybench": "^6.2.5"

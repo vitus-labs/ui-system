@@ -67,7 +67,7 @@
     "@emotion/styled": "^11.14.1",
     "@vitus-labs/core": "workspace:*",
     "@vitus-labs/tools-rolldown": "2.8.0",
-    "@vitus-labs/tools-typescript": "2.8.0",
+    "@vitus-labs/tools-typescript": "2.9.1",
     "goober": "^2.2.0",
     "jsdom": "^31.0.1",
     "styled-components": "^6.7.0",
