@@ -31,7 +31,7 @@
         "@types/react-is": "^19.3.0",
         "@vitest/coverage-v8": "^5.1.2",
         "@vitus-labs/tools-atlas": "2.8.0",
-        "@vitus-labs/tools-lint": "2.8.0",
+        "@vitus-labs/tools-lint": "2.9.1",
         "@vitus-labs/tools-typescript": "2.8.0",
         "@vitus-labs/tools-vitest": "2.8.0",
         "csstype": "^3.2.4",
@@ -195,7 +195,7 @@
     },
     "packages/attrs": {
       "name": "@vitus-labs/attrs",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/connector-styler": "workspace:*",
         "@vitus-labs/core": "workspace:*",
@@ -214,7 +214,7 @@
     },
     "packages/connector-emotion": {
       "name": "@vitus-labs/connector-emotion",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
@@ -229,7 +229,7 @@
     },
     "packages/connector-native": {
       "name": "@vitus-labs/connector-native",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -243,7 +243,7 @@
     },
     "packages/connector-styled-components": {
       "name": "@vitus-labs/connector-styled-components",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -258,7 +258,7 @@
     },
     "packages/connector-styler": {
       "name": "@vitus-labs/connector-styler",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/styler": "workspace:*",
@@ -273,7 +273,7 @@
     },
     "packages/coolgrid": {
       "name": "@vitus-labs/coolgrid",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -294,7 +294,7 @@
     },
     "packages/core": {
       "name": "@vitus-labs/core",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "dependencies": {
         "react-is": "^19.3.1",
       },
@@ -308,7 +308,7 @@
     },
     "packages/elements": {
       "name": "@vitus-labs/elements",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "dependencies": {
         "react-is": "^19.3.1",
       },
@@ -336,7 +336,7 @@
     },
     "packages/hooks": {
       "name": "@vitus-labs/hooks",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -355,7 +355,7 @@
     },
     "packages/kinetic": {
       "name": "@vitus-labs/kinetic",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/hooks": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -373,7 +373,7 @@
     },
     "packages/kinetic-presets": {
       "name": "@vitus-labs/kinetic-presets",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-typescript": "2.8.0",
@@ -384,7 +384,7 @@
     },
     "packages/rocketstories": {
       "name": "@vitus-labs/rocketstories",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/elements": "workspace:*",
@@ -404,7 +404,7 @@
     },
     "packages/rocketstyle": {
       "name": "@vitus-labs/rocketstyle",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/connector-styler": "workspace:*",
         "@vitus-labs/core": "workspace:*",
@@ -424,7 +424,7 @@
     },
     "packages/styler": {
       "name": "@vitus-labs/styler",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
@@ -443,7 +443,7 @@
     },
     "packages/unistyle": {
       "name": "@vitus-labs/unistyle",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
@@ -1110,7 +1110,7 @@
 
     "@vitus-labs/tools-core": ["@vitus-labs/tools-core@2.8.0", "", {}, "sha512-blswGhbPB+84WC2ehImSJodeVLLAWME8HaxLsG3ZTiuI2O8bEqdGYJK0yevHdPB67eu6z2exVOhSSr1Y3mxScA=="],
 
-    "@vitus-labs/tools-lint": ["@vitus-labs/tools-lint@2.8.0", "", { "dependencies": { "@biomejs/biome": "^2.5.15" } }, "sha512-9YyiqAu/xapRxFWm58fa1sdgHYnYkt+UoW+ax7v13ikV7RCoqMPVm+R1zOvgjTutt9zBEBsR7AfwBULu4h80sg=="],
+    "@vitus-labs/tools-lint": ["@vitus-labs/tools-lint@2.9.1", "", { "dependencies": { "@biomejs/biome": "^2.6.9" } }, "sha512-MyikX0yzX7LgRz8LDLGgnp85i5hbWqmkOx/8HN46kWBS0Gtm+0LooDxOak+/o1hSa1X0GZCikRrlMBpS/WMnCw=="],
 
     "@vitus-labs/tools-rolldown": ["@vitus-labs/tools-rolldown@2.8.0", "", { "dependencies": { "@vitus-labs/tools-core": "2.8.0", "chalk": "^6.0.1", "rolldown": "^1.2.12", "rolldown-plugin-dts": "^0.28.6", "rollup-plugin-visualizer": "^7.1.1" }, "bin": { "vl_rolldown_build": "lib/bin/run-build.js", "vl_rolldown_build-watch": "lib/bin/run-watch.js" } }, "sha512-jzH1Wuqfb7jADjtOIQwfL6lEZIJZxhH8Dz0NipPpPY4Kce1lTvCZ3tPbKwmeRnNxRR/ED5T8Vemiu3Rm42VJdA=="],
 
