@@ -32,7 +32,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "@vitus-labs/tools-atlas": "2.8.0",
         "@vitus-labs/tools-lint": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "@vitus-labs/tools-vitest": "2.8.0",
         "csstype": "^3.2.4",
         "jsdom": "^31.0.1",
@@ -195,7 +195,7 @@
     },
     "packages/attrs": {
       "name": "@vitus-labs/attrs",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/connector-styler": "workspace:*",
         "@vitus-labs/core": "workspace:*",
@@ -203,7 +203,7 @@
         "@vitus-labs/styler": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "jsdom": "^31.0.1",
         "tinybench": "^6.2.5",
       },
@@ -214,12 +214,12 @@
     },
     "packages/connector-emotion": {
       "name": "@vitus-labs/connector-emotion",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "@emotion/react": ">= 11",
@@ -229,11 +229,11 @@
     },
     "packages/connector-native": {
       "name": "@vitus-labs/connector-native",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "@vitus-labs/core": "workspace:^",
@@ -243,11 +243,11 @@
     },
     "packages/connector-styled-components": {
       "name": "@vitus-labs/connector-styled-components",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "styled-components": "^6.7.0",
       },
       "peerDependencies": {
@@ -258,12 +258,12 @@
     },
     "packages/connector-styler": {
       "name": "@vitus-labs/connector-styler",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/styler": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "@vitus-labs/core": "workspace:^",
@@ -273,12 +273,12 @@
     },
     "packages/coolgrid": {
       "name": "@vitus-labs/coolgrid",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "@vitus-labs/unistyle": "workspace:*",
         "react-native": ">=0.84.1",
       },
@@ -294,13 +294,13 @@
     },
     "packages/core": {
       "name": "@vitus-labs/core",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "dependencies": {
         "react-is": "^19.3.1",
       },
       "devDependencies": {
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "react": ">= 19",
@@ -308,7 +308,7 @@
     },
     "packages/elements": {
       "name": "@vitus-labs/elements",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "dependencies": {
         "react-is": "^19.3.1",
       },
@@ -319,7 +319,7 @@
         "@vitus-labs/styler": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "@vitus-labs/unistyle": "workspace:*",
         "jsdom": "^31.0.1",
         "tinybench": "^6.2.5",
@@ -336,12 +336,12 @@
     },
     "packages/hooks": {
       "name": "@vitus-labs/hooks",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "react-native": ">=0.84.1",
       },
       "peerDependencies": {
@@ -355,11 +355,11 @@
     },
     "packages/kinetic": {
       "name": "@vitus-labs/kinetic",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/hooks": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "react-native": ">=0.84.1",
       },
       "peerDependencies": {
@@ -373,10 +373,10 @@
     },
     "packages/kinetic-presets": {
       "name": "@vitus-labs/kinetic-presets",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "react": ">= 19",
@@ -384,14 +384,14 @@
     },
     "packages/rocketstories": {
       "name": "@vitus-labs/rocketstories",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/elements": "workspace:*",
         "@vitus-labs/rocketstyle": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "@vitus-labs/unistyle": "workspace:*",
       },
       "peerDependencies": {
@@ -404,7 +404,7 @@
     },
     "packages/rocketstyle": {
       "name": "@vitus-labs/rocketstyle",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/connector-styler": "workspace:*",
         "@vitus-labs/core": "workspace:*",
@@ -412,7 +412,7 @@
         "@vitus-labs/styler": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
         "@vitus-labs/tools-storybook": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "@vitus-labs/unistyle": "workspace:*",
         "jsdom": "^31.0.1",
         "tinybench": "^6.2.5",
@@ -424,13 +424,13 @@
     },
     "packages/styler": {
       "name": "@vitus-labs/styler",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
         "goober": "^2.2.0",
         "jsdom": "^31.0.1",
         "styled-components": "^6.7.0",
@@ -443,11 +443,11 @@
     },
     "packages/unistyle": {
       "name": "@vitus-labs/unistyle",
-      "version": "2.9.0",
+      "version": "2.9.2",
       "devDependencies": {
         "@vitus-labs/core": "workspace:*",
         "@vitus-labs/tools-rolldown": "2.8.0",
-        "@vitus-labs/tools-typescript": "2.8.0",
+        "@vitus-labs/tools-typescript": "2.9.1",
       },
       "peerDependencies": {
         "@vitus-labs/core": "workspace:^",
@@ -1116,7 +1116,7 @@
 
     "@vitus-labs/tools-storybook": ["@vitus-labs/tools-storybook@2.8.0", "", { "dependencies": { "@chromatic-com/storybook": "^5.4.0", "@storybook/addon-a11y": "^10.6.1", "@storybook/addon-designs": "^11.1.4", "@storybook/addon-docs": "^10.6.1", "@storybook/addon-themes": "^10.6.1", "@storybook/addon-vitest": "^10.6.1", "@storybook/nextjs-vite": "^10.6.1", "@storybook/react": "^10.6.1", "@storybook/react-vite": "^10.6.1", "@vitus-labs/tools-core": "2.8.0", "@vueless/storybook-dark-mode": "^10.0.8", "storybook": "^10.6.1", "storybook-addon-pseudo-states": "^10.6.1", "tinyglobby": "^0.2.17", "vite": "^8.3.3", "vite-tsconfig-paths": "^6.1.1" }, "peerDependencies": { "react": ">=19", "react-dom": ">=19", "react-native": ">=0.74", "react-native-web": ">=0.19" }, "optionalPeers": ["react-native", "react-native-web"], "bin": { "vl_stories": "lib/bin/run-stories.js", "vl_stories-build": "lib/bin/run-stories-build.js", "vl_stories-monorepo": "lib/bin/run-stories-monorepo.js", "vl_stories-monorepo-build": "lib/bin/run-stories-monorepo-build.js" } }, "sha512-Ggl7LIl8iKIxZDscGRPCIYKj2Bq5vlLoX18mFeNYVBjtXjVS3TCGKFr9lldxrWPyXAVs2xOXpno2zxXuLX/9Mw=="],
 
-    "@vitus-labs/tools-typescript": ["@vitus-labs/tools-typescript@2.8.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-kwqSEcU/fIM9HhzGO1t0bEB/CQ8XsigVy6hsc04rt2PGmsPHdyay5XpKPlq9sRHKKwO501FLZH77WCyimMUZHg=="],
+    "@vitus-labs/tools-typescript": ["@vitus-labs/tools-typescript@2.9.1", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-bxLzHGQUMMAoBRE0IOhlArAggp8KWpPj3MyqVVukhoehufrezd4iHVITwqQC6kOrmalP8pdLnNn95VIBRTzGUg=="],
 
     "@vitus-labs/tools-vitest": ["@vitus-labs/tools-vitest@2.8.0", "", { "peerDependencies": { "@vitest/coverage-v8": ">=4", "vite": "^6.0.0 || ^7.0.0 || ^8.0.0", "vitest": ">=4" }, "optionalPeers": ["@vitest/coverage-v8"] }, "sha512-+0ekUA6EA6CN3wUZGTu+z9FFbNPDPP/qV5+lmj4UlsfG2VT38/BekMuQxIK35L34RkAdzm4x/EkMxNjJhdqVWg=="],
 
