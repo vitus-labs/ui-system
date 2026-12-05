@@ -52,7 +52,7 @@
     "@vitus-labs/tools-atlas": "2.8.0",
     "@vitus-labs/tools-lint": "2.8.0",
     "@vitus-labs/tools-typescript": "2.8.0",
-    "@vitus-labs/tools-vitest": "2.8.0",
+    "@vitus-labs/tools-vitest": "2.9.1",
     "csstype": "^3.2.4",
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
