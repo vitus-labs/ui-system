@@ -1,5 +1,13 @@
 # @vitus-labs/unistyle
 
+## 2.10.0
+
+### Minor Changes
+
+- [#451](https://github.com/vitus-labs/ui-system/pull/451) [`6a9c1ce`](https://github.com/vitus-labs/ui-system/commit/6a9c1cea707b03ce74e1837f09f2bafc47aef1e4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Every standard CSS property has a theme key now. 208 new ones, such as `scrollMarginTop`, `maskImage`, `strokeWidth`, `borderTopWidth`, `anchorName`, `viewTransitionName` and `cornerShape`.
+  - `backgroundImage` takes any CSS image. Before, `linear-gradient(…)` or `none` was wrapped in `url(…)` and dropped by the browser. URLs with spaces, quotes or brackets are quoted.
+  - A specific property always wins over its shorthand (`fontSize` over `font`, `columnCount` over `columns`), whatever the order of the keys.
+
 ## 2.9.3
 
 ### Patch Changes

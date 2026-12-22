@@ -1,5 +1,11 @@
 # @vitus-labs/elements
 
+## 2.10.0
+
+### Patch Changes
+
+- [#451](https://github.com/vitus-labs/ui-system/pull/451) [`6a9c1ce`](https://github.com/vitus-labs/ui-system/commit/6a9c1cea707b03ce74e1837f09f2bafc47aef1e4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix the focus trap in Safari (`useFocusTrap` and modal `Overlay`). Safari skips buttons and links on Tab by default, so every second Tab left the dialog. Now Tab and Shift+Tab reach every element, and a radio group counts as one stop, as in other browsers.
+
 ## 2.9.3
 
 ### Patch Changes

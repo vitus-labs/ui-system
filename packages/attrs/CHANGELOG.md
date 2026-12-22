@@ -1,5 +1,9 @@
 # @vitus-labs/attrs
 
+## 2.10.0
+
+No changes in this release.
+
 ## 2.9.3
 
 ### Patch Changes
