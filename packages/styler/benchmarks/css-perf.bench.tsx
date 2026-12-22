@@ -261,7 +261,15 @@ const csrMany = (styled: any) => {
 }
 
 // ─── Bench ───────────────────────────────────────────────────────────
-const bench = new Bench({ time: 1500, warmupTime: 300, throws: true })
+// CI compares two versions of styler in many short rounds: BENCH_ONLY=styler
+// BENCH_TIME=200. One long round per version isn't enough, because the same
+// code can differ by more than 10% from one process to the next.
+const only = process.env.BENCH_ONLY
+const bench = new Bench({
+  time: Number(process.env.BENCH_TIME ?? 1500),
+  warmupTime: Math.min(300, Number(process.env.BENCH_TIME ?? 300)),
+  throws: true,
+})
 
 if (!IS_BROWSER)
   bench
@@ -289,6 +297,10 @@ if (IS_BROWSER)
   .add('sc      · csr-many    · 50x',  () => csrMany(scStyled))
   .add('emotion · csr-many    · 50x',  () => csrMany(emStyled))
 
+if (only)
+  for (const { name } of bench.tasks)
+    if (!name.startsWith(only)) bench.remove(name)
+
 await bench.run()
 
 const rows = bench.tasks.map((t) => {
@@ -298,8 +310,9 @@ const rows = bench.tasks.map((t) => {
   return {
     scenario,
     lib,
-    'ops/sec': r.throughput.mean,
-    'ms/op': r.latency.mean,
+    // The median: one pause of the garbage collector can't move it.
+    'ops/sec': 1000 / r.latency.p50,
+    'ms/op': r.latency.p50,
   }
 }).filter((r): r is NonNullable<typeof r> => r !== null)
 

@@ -45,20 +45,21 @@ Layout and paint aren't included. They cost the same for the same CSS.
 
 ## One element at a time: `bun run bench`
 
-styler 2.10.1, Bun 1.5.0. Operations per second, higher is better. An operation is 500 `renderToString` calls, 100 mounts or updates in jsdom, or 50 different components mounted for the first time. CI runs this on every pull request that touches the engine and compares it with `main`.
+styler 2.10.1, Bun 1.5.0. Operations per second from the median time, higher is better. An operation is 500 `renderToString` calls, 100 mounts or updates in jsdom, or 50 different components mounted for the first time. CI runs this on every pull request that touches the engine and compares it with `main`.
 
 | | styler | Emotion | styled-components | No library |
 |---|---:|---:|---:|---:|
-| Server, static template | **1,962** | 1,192 | 567 | – |
-| Server, value from a prop | **1,510** | 1,053 | 506 | – |
-| Server, value from the theme | **1,363** | 1,051 | 492 | – |
-| jsdom, mount | **6,082** | 4,354 | 5,145 | 7,470 |
-| jsdom, update | **5,291** | 4,196 | 4,668 | 6,059 |
-| jsdom, 50 different components | **9,877** | 8,310 | 1,977 | – |
+| Server, static template | **2,148** | 1,106 | 563 | – |
+| Server, value from a prop | **1,548** | 1,012 | 494 | – |
+| Server, value from the theme | **1,443** | 966 | 492 | – |
+| jsdom, mount | **6,206** | 4,477 | 5,363 | 7,767 |
+| jsdom, update | **4,887** | 4,094 | 4,653 | 5,893 |
+| jsdom, 50 different components | **10,453** | 8,795 | 2,060 | – |
 
 How to read it:
 
 - **It is made to catch regressions in styler, not to compare libraries.** Use the two page benchmarks for that. On the server, each call here renders one element with its own `ServerStyleSheet`, whose cost a real page pays once. jsdom is not a browser.
+- **The same code can differ by 10% or more from one run to the next.** CI takes turns between the two versions for ten rounds, compares medians, and fails only if the new version is also slower in at least 8 of the 10.
 - **"No library" has to win.** If it doesn't, the benchmark is broken.
 
 ## Download size: `bun run bench:size`
@@ -79,6 +80,6 @@ Results published before 2026-12-22 were measured in development mode and compar
 Until 2026-12-22 the browser rows of `bun run bench` didn't measure what they said, for two reasons:
 
 1. They called `root.render()` and then `root.unmount()`. `render` only schedules the work and `unmount` cancels it, so no component ever ran. The published "tie" between all libraries, and between them and no library at all, was a measurement of `createRoot`. The regressions of 10% and more that CI reported on these rows in June 2026 were noise.
-2. All libraries were imported before the simulated browser existed, so they worked in server mode. That also slowed down the server rows of styled-components by more than half (214 instead of 567 operations per second).
+2. All libraries were imported before the simulated browser existed, so they worked in server mode. That also slowed down the server rows of styled-components by more than half (214 instead of 563 operations per second).
 
-The benchmark now stops if the number of rendered elements is wrong, and the server and browser rows run in separate processes.
+The benchmark now stops if the number of rendered elements is wrong, and the server and browser rows run in separate processes. CI used to compare one run of each version, which flagged identical code as 11% slower on the pull request that fixed all this; it now compares ten.
