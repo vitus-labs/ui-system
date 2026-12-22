@@ -347,7 +347,16 @@ Styler adds about 0.15 ms to what React needs anyway; styled-components adds 1.3
 
 ### Rendering in the browser
 
-A tie. Mounting and updating components takes the same time with all three libraries, and with no library at all, because React does nearly all of the work. The exception is mounting many *different* styled components for the first time, where styler and Emotion are about 3× faster than styled-components (`bun run bench`).
+The same page in Chromium 159, JavaScript time only (`bun run bench:browser`, which you can open in any browser):
+
+| | First mount | Mount again | Update |
+|---|---:|---:|---:|
+| React, no styles | 0.44 ms | 0.43 ms | 0.21 ms |
+| **@vitus-labs/styler** | **0.62 ms** | **0.50 ms** | **0.29 ms** |
+| styled-components | 1.13 ms | 0.71 ms | 0.51 ms |
+| Emotion | 1.56 ms | 1.20 ms | 1.06 ms |
+
+Safari's and Firefox's engines give the same order. The differences are fractions of a millisecond for 1,000 elements, so an app that feels slow has another reason.
 
 ### Download size
 

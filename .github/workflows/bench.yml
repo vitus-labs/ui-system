@@ -20,8 +20,8 @@ name: Bench
 #
 # Why same-runner comparison: CI hardware varies (different CPUs, noisy
 # neighbours), so absolute ops/sec across runs is meaningless. Running
-# both bases on the same runner back-to-back makes comparison variance-
-# free.
+# both bases on the same runner back-to-back removes that difference. A few
+# percent of noise remain.
 #
 # Path-filtered to PRs that could plausibly affect styler perf.
 
@@ -178,6 +178,9 @@ jobs:
           bun install --frozen-lockfile
           bun run --filter='@vitus-labs/styler' build
           cd packages/styler
+          # Same benchmark on both sides, so a PR that changes the benchmark
+          # still compares two engines and not two benchmarks.
+          cp "$GITHUB_WORKSPACE/packages/styler/benchmarks/css-perf.bench.tsx" benchmarks/
           NODE_ENV=production bun run bench > /tmp/main-bench.txt 2>&1
           echo "=== MAIN BENCH OUTPUT ==="
           cat /tmp/main-bench.txt
@@ -229,7 +232,7 @@ jobs:
             // `floor` is a plain div + static className with no CSS-in-JS at
             // all. It exists to keep the CSR rows honest — see below.
             const FLOOR_NOTE =
-              '<sub><b>floor</b> = plain div + static className, no CSS-in-JS in the path. The CSR rows are dominated by React\'s createRoot/render/unmount, not by the styling library: the floor lands within a few percent of — and often below — every library, so CSR deltas there are noise, not headroom. The SSR rows do ~30x more CSS work per op and are the meaningful comparison.</sub>'
+              '<sub><b>floor</b> = plain div + static className, no CSS-in-JS in the path. It has to be the fastest row; if it is not, the benchmark is broken. The csr rows run in jsdom, so they are for comparing two versions of styler. To compare libraries, use `bun run bench:browser`.</sub>'
 
             const prData = parse(prText)
             const mainData = mainText ? parse(mainText) : null
@@ -326,7 +329,7 @@ jobs:
                 '',
                 '</details>',
                 '',
-                '_Threshold: -10% regression fails this job. PR vs main runs on the same runner — variance-free._',
+                '_Threshold: -10% regression fails this job. PR and main run the same benchmark on the same runner, one after the other, so a few percent are still noise._',
               ].join('\n')
             }
 
