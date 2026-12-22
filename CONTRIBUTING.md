@@ -4,7 +4,7 @@ Thank you for your interest in contributing. This guide covers the development s
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) >= 18
+- [Node.js](https://nodejs.org/) >= 24
 - [Bun](https://bun.sh/) >= 1.0
 
 ## Setup
