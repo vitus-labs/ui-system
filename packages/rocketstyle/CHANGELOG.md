@@ -1,5 +1,11 @@
 # @vitus-labs/rocketstyle
 
+## 2.9.3
+
+### Patch Changes
+
+- [#447](https://github.com/vitus-labs/ui-system/pull/447) [`fe336a9`](https://github.com/vitus-labs/ui-system/commit/fe336a95bb71d8d0bf248b9b0e172322bd471b58) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Run the cleanup function that a React 19 ref callback may return. `Element` and every `attrs` / `rocketstyle` component dropped it, so observers set up in a ref were never disconnected.
+
 ## 2.9.2
 
 No changes in this release.

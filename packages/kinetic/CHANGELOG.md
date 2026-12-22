@@ -1,5 +1,14 @@
 # @vitus-labs/kinetic
 
+## 2.9.3
+
+### Patch Changes
+
+- [#447](https://github.com/vitus-labs/ui-system/pull/447) [`fe336a9`](https://github.com/vitus-labs/ui-system/commit/fe336a95bb71d8d0bf248b9b0e172322bd471b58) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Fix `.stagger()` and `.group()` bookkeeping:
+  - A render that React discards (an interrupted or suspended transition) no longer changes it. Before, `.stagger()` could fire `onAfterLeave` while children were still leaving, and `.group()` kept entries for items that were never shown (they piled up with `useDeferredValue` / `startTransition` lists) or moved a leaving item.
+  - `.stagger()` fires `onAfterLeave` when the last leaving child is removed from the data.
+  - React Native: `.group()` and `.stagger()` call `onEnter`, `onAfterEnter` and `onLeave`, an item that is removed and added again animates in, leaving items stay in place, and `.stagger()` with `reverseLeave` fires `onAfterLeave` after the last child.
+
 ## 2.9.2
 
 No changes in this release.

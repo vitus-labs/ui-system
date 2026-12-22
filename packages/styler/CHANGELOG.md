@@ -1,5 +1,12 @@
 # @vitus-labs/styler
 
+## 2.9.3
+
+### Patch Changes
+
+- [#447](https://github.com/vitus-labs/ui-system/pull/447) [`fe336a9`](https://github.com/vitus-labs/ui-system/commit/fe336a95bb71d8d0bf248b9b0e172322bd471b58) Thanks [@vitbokisch](https://github.com/vitbokisch)! - - `createGlobalStyle`: server-rendered rules are removed when the component unmounts or its CSS changes. In SSR apps a page's global styles stayed in effect after navigating away.
+  - A nested rule written after an at-rule that contains nested rules stays after it, so the later one wins as in native CSS, styled-components and Emotion.
+
 ## 2.9.2
 
 No changes in this release.
