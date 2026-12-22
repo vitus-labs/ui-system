@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 // ─── PALETTE (from design bundle) ────────────────────────────────────────
-const FG_DARK = '#ECEAE2' // foreground for dark backgrounds
+const FG_DARK = '#F1EFE7' // foreground for dark backgrounds
 const FG_LIGHT = '#0A0B0D' // foreground for light backgrounds
 const COBALT = '#2F4DFF' // layer 0/1 — engines + connectors
 const SIGNAL = '#FF5630' // layer 3 — animation

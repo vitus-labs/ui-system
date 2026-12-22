@@ -21,6 +21,7 @@
  */
 import {
   type ComponentType,
+  type JSX,
   type ReactElement,
   useInsertionEffect,
   useRef,
@@ -495,11 +496,17 @@ const styledFactory = (tag: Tag, options?: StyledOptions) => {
 // IC shared with every Map in the runtime.
 const proxyCache: Record<string, Function> = Object.create(null)
 
-export const styled: typeof styledFactory &
-  Record<
-    string,
-    (strings: TemplateStringsArray, ...values: Interpolation[]) => any
-  > = new Proxy(styledFactory as any, {
+type TagTemplate = (
+  strings: TemplateStringsArray,
+  ...values: Interpolation[]
+) => any
+
+// The known tags by name: they autocomplete, and `noUncheckedIndexedAccess`
+// doesn't make `styled.div` possibly undefined. The record keeps the rest
+// (custom elements) working.
+export const styled: typeof styledFactory & {
+  [K in keyof JSX.IntrinsicElements]: TagTemplate
+} & Record<string, TagTemplate> = new Proxy(styledFactory as any, {
   get(_target: unknown, prop: string) {
     if (prop === 'prototype' || prop === '$$typeof') return undefined
     // styled.div`...`, styled.span`...`, etc.

@@ -96,12 +96,14 @@ type DimensionTypesHelper<DKP extends TDKP> = {
   [I in keyof DKP]: keyof DKP[I]
 }
 
+// `DKP` is keyed by prop name (`size`), `D` by dimension (`sizes`)
+type DimensionOfProp<D extends Dimensions, PropName> = {
+  [K in keyof D]: ExtractDimensionKey<D[K]> extends PropName ? D[K] : never
+}[keyof D]
+
 export type DimensionObjAttrs<D extends Dimensions, DKP extends TDKP> = {
-  // @ts-expect-error — `I` from `keyof DKP` is not provably a key of `D`; the
-  // shapes match at runtime (DKP keys mirror D's prop names) but TS can't
-  // express the cross-key invariant
-  [I in keyof DKP]: ExtractDimensionMulti<D[I]> extends true
-    ? Array<keyof DKP[I]>
+  [I in keyof DKP]: ExtractDimensionMulti<DimensionOfProp<D, I>> extends true
+    ? keyof DKP[I] | Array<keyof DKP[I]>
     : keyof DKP[I]
 }
 

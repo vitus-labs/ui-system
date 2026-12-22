@@ -62,27 +62,27 @@ export type ContentSimpleValue = string | number
 
 export type AlignY =
   | ContentAlignY
-  | ContentAlignY[]
+  | Array<ContentAlignY | null>
   | Partial<Record<BreakpointKeys, ContentAlignY>>
 
 export type AlignX =
   | ContentAlignX
-  | ContentAlignX[]
+  | Array<ContentAlignX | null>
   | Partial<Record<BreakpointKeys, ContentAlignX>>
 
 export type Direction =
   | ContentDirection
-  | ContentDirection[]
+  | Array<ContentDirection | null>
   | Partial<Record<BreakpointKeys, ContentDirection>>
 
 export type ResponsiveBoolType =
   | ContentBoolean
-  | ContentBoolean[]
+  | Array<ContentBoolean | null>
   | Partial<Record<BreakpointKeys, ContentBoolean>>
 
 export type Responsive =
   | ContentSimpleValue
-  | ContentSimpleValue[]
+  | Array<ContentSimpleValue | null>
   | Partial<Record<BreakpointKeys, number | string>>
 
 export type ExtendCss = Css | Css[] | Partial<Record<BreakpointKeys, Css>>

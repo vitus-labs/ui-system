@@ -18,7 +18,7 @@
 
 A lightweight CSS-in-JS engine for React. Drop-in replacement for `styled-components` at a fraction of the size.
 
-**7.05 KB** gzipped | **React 19+** | **SSR & static export ready** | **TypeScript strict**
+**7.04 KB** gzipped | **React 19+** | **SSR & static export ready** | **TypeScript strict**
 
 ## Installation
 
@@ -330,47 +330,37 @@ const Card = styled('div')`
 
 ## Benchmarks
 
-All benchmarks run via [tinybench](https://github.com/tinylibs/tinybench) on the same machine (`bun run bench`, `bun run bench:micro`). Bundle sizes are the full API minified + gzipped with React externalized.
+Measured on 2026-12-22 with styler 2.10.0, styled-components 6.7.0 and Emotion 11.14 on an Apple M3 Max (Node 26.1, React 19.3.1), everything in production mode. The scripts are in [`benchmarks/`](./benchmarks), so you can check the numbers on your own machine.
 
-### Bundle Size
+### Rendering a page on the server
 
-| Library | Minified | Gzipped |
-|---------|--------:|--------:|
-| goober | 2.32 KB | 1.31 KB |
-| **@vitus-labs/styler** | **19.16 KB** | **7.05 KB** |
-| styled-components | 44.93 KB | 17.89 KB |
-| @emotion/react + styled | 48.26 KB | 16.59 KB |
+One page with 1,000 elements from 40 styled components (`bun run bench:page`):
 
-### Render throughput (what actually matters)
+| | Time per page | HTML |
+|---|---:|---:|
+| React, no styles | 0.34 ms | 26 KB |
+| **@vitus-labs/styler** | **0.49 ms** | **39 KB** |
+| styled-components | 1.69 ms | 48 KB |
+| Emotion (default setup) | 1.96 ms | 377 KB |
 
-Same machine, React 19.2.6, Bun 1.3.14, jsdom, all libraries on latest stable. Each scenario runs 500 SSR renders / 100 CSR mounts per tick via [tinybench](https://github.com/tinylibs/tinybench). Reproducible — `bun run bench` from this package.
+Styler adds about 0.15 ms to what React needs anyway; styled-components adds 1.35 ms. Emotion's default setup puts a `<style>` tag next to every element, which is where its HTML size comes from.
 
-| Scenario | styler | styled-components | emotion |
-|----------|-------:|------------------:|--------:|
-| SSR static (`renderToString`) | **687.9** | 203.0 (0.30×) | 323.2 (0.47×) |
-| SSR dynamic (fn interpolation) | **426.2** | 198.2 (0.47×) | 306.9 (0.72×) |
-| SSR themed (via Provider) | **348.9** | 161.7 (0.46×) | 247.2 (0.71×) |
-| CSR mount (×100) | 14,336 | 14,281 | 14,069 |
-| CSR update (×100) | 13,547 | 13,403 | 13,388 |
-| CSR mount ×50 distinct | **19,611** | 5,788 (0.30×) | 18,338 (0.94×) |
+### Rendering in the browser
 
-styler leads SSR by **2.0–3.4× over styled-components** and **1.3–2.1× over Emotion** — the lead comes from React 19 `<style precedence>` + the static-template cache. On client mount/update it's a **statistical tie** with both: React's reconciler dominates there and CSS-in-JS overhead is in the noise. The one client standout is mounting many *distinct* styled components per tick, where styled-components' per-template setup cost shows (3.4×).
+A tie. Mounting and updating components takes the same time with all three libraries, and with no library at all, because React does nearly all of the work. The exception is mounting many *different* styled components for the first time, where styler and Emotion are about 3× faster than styled-components (`bun run bench`).
 
-<details>
-<summary>Microbenchmarks (isolated factory/creation calls — not render performance)</summary>
+### Download size
 
-These measure individual operations in isolation. They're useful for catching regressions, but **don't read real-world speedups into them** — nobody's render path is bottlenecked on calling `css()` or `styled()`.
+Everything each library exports, minified and gzipped, production build, React not included (`bun run bench:size`):
 
-| Microbench | styler | styled-components | @emotion | goober |
-|------------|-------:|------------------:|---------:|-------:|
-| css() creation | 25.2M | 9.0M | 2.2M | 26K |
-| css() with interpolations | 24.9M | 5.6M | 2.3M | 28K |
-| Template resolution | 21.4M | 3.9M | — | — |
-| Dynamic interpolation | 12.4M | **13.4M** | — | — |
-| Nested composition | 8.3M | 2.2M | 1.4M | 8K |
-| styled() factory | 17.3M | 109K | 933K | 18.2M |
+| | Minified | Min + gzip |
+|---|---:|---:|
+| goober | 2.38 KB | 1.29 KB |
+| **@vitus-labs/styler** | **19.16 KB** | **7.04 KB** |
+| Emotion (`react` + `styled`) | 28.55 KB | 11.67 KB |
+| styled-components | 34.65 KB | 13.45 KB |
 
-</details>
+Goober is much smaller and a good choice when size is all that matters.
 
 ## Migrating from styled-components
 
@@ -385,7 +375,7 @@ Key differences:
 
 | Feature | styled-components | @vitus-labs/styler |
 |---------|------------------|-------------------|
-| Bundle size | ~16 KB gz | **7.05 KB gz** |
+| Bundle size (min + gzip) | 13.45 KB | **7.04 KB** |
 | `styled.div` shorthand | Yes | Yes |
 | `as` prop | Yes | Yes |
 | Ref forwarding | Yes | Yes |

@@ -17,7 +17,8 @@ import {
 } from '~/utils/dimensions'
 
 export type Rocketstyle = <
-  D extends Dimensions = DefaultDimensions,
+  // `const` keeps the prop names as literals, so they are typed props
+  const D extends Dimensions = DefaultDimensions,
   UB extends boolean = true,
 >({
   dimensions,

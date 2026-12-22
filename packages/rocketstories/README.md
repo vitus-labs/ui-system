@@ -51,10 +51,10 @@ const stories = storyOf(Button).attrs({ label: 'Click me' })
 export default stories.init
 
 export const Default = stories.main()
-export const States = stories.dimension('states')
+export const States = stories.dimension('state')
 export const Sizes = stories
   .storyOptions({ direction: 'inline', gap: 24 })
-  .dimension('sizes')
+  .dimension('size')
 ```
 
 ## API
@@ -112,11 +112,11 @@ export const Default = stories.main()
 Renders all values of a specific dimension side by side. Only available for rocketstyle components.
 
 ```tsx
-export const States = stories.dimension('states')
-export const Sizes = stories.dimension('sizes')
+export const States = stories.dimension('state')
+export const Sizes = stories.dimension('size')
 
 // Ignore specific values
-export const States = stories.dimension('states', { ignore: ['default'] })
+export const States = stories.dimension('state', { ignore: ['default'] })
 ```
 
 #### .render(callback)
