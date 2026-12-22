@@ -184,6 +184,9 @@ export const appearProps = (p: Record<string, any>, c: TransitionConfig) => ({
   style: mergeStyles(p.style, c.enterStyle),
 })
 
+/** `id` of the animations that slide `.group()` children (see Move). */
+export const MOVE_ID = 'kinetic-move'
+
 const inFlight = (s: string) => s === 'entering' || s === 'leaving'
 
 // Collapse height effect body. A reversal (in-flight `prev` stage) starts

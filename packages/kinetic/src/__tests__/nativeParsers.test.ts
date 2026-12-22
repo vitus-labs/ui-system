@@ -151,6 +151,28 @@ describe('parseTransitionString — edge cases', () => {
   })
 })
 
+describe('parseTransitionString — easing functions', () => {
+  it('keeps cubic-bezier() and linear() whole', () => {
+    expect(
+      parseTransitionString(
+        'all 663ms linear(0, 0.5, 1.09, 1), opacity 200ms ease-out, transform 1s cubic-bezier(0.25, 1, 0.5, 1)',
+      ),
+    ).toEqual([
+      {
+        property: 'all',
+        duration: 663,
+        easingName: 'linear(0, 0.5, 1.09, 1)',
+      },
+      { property: 'opacity', duration: 200, easingName: 'ease-out' },
+      {
+        property: 'transform',
+        duration: 1000,
+        easingName: 'cubic-bezier(0.25, 1, 0.5, 1)',
+      },
+    ])
+  })
+})
+
 describe('parseTransformString — edge cases', () => {
   it('skips NaN values', () => {
     const result = parseTransformString('translateX(abc)')

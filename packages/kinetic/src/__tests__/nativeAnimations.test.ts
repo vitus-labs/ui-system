@@ -23,7 +23,7 @@ vi.mock('react-native', () => ({
     in: (fn: unknown) => fn,
     out: (fn: unknown) => fn,
     inOut: (fn: unknown) => fn,
-    bezier: () => (t: number) => t,
+    bezier: (...p: number[]) => Object.assign((t: number) => t, { p }),
   },
   Animated: {},
 }))
@@ -168,6 +168,26 @@ describe('getPrimaryTransition', () => {
   it('defaults to 300ms/ease when the string parses to no configs', () => {
     const { duration } = getPrimaryTransition('   ')
     expect(duration).toBe(300)
+  })
+
+  it('passes cubic-bezier() to React Native', () => {
+    const { easing } = getPrimaryTransition(
+      'all 300ms cubic-bezier(0.25, 1, 0.5, 1), opacity 300ms ease-out',
+    )
+    expect(easing).toHaveProperty('p', [0.25, 1, 0.5, 1])
+  })
+
+  it('runs a spring through the points of linear()', () => {
+    const { duration, easing } = getPrimaryTransition(
+      'all 600ms linear(0, 0.5, 1.2, 1), opacity 200ms ease-out',
+    )
+    expect(duration).toBe(600)
+    expect(easing(0)).toBe(0)
+    expect(easing(1 / 6)).toBeCloseTo(0.25)
+    expect(easing(2 / 3)).toBeCloseTo(1.2)
+    expect(easing(1)).toBe(1)
+    expect(easing(2)).toBe(1)
+    expect(easing(-1)).toBe(0)
   })
 
   it('falls back to ease for an unknown easing name', () => {

@@ -1,6 +1,6 @@
 import { useIsomorphicLayoutEffect, useLatest } from '@vitus-labs/hooks'
 import { type RefObject, useRef } from 'react'
-import { devWarn } from './utils'
+import { devWarn, MOVE_ID } from './utils'
 
 const DEFAULT_TIMEOUT = 5000
 
@@ -33,7 +33,9 @@ const isZeroLength = (cs: CSSStyleDeclaration): boolean =>
     .split(',')
     .every((v) => Number.parseFloat(v) === 0)
 
-const anims = (el: HTMLElement | null) => el?.getAnimations?.()
+// A sibling move is not part of the phase
+const anims = (el: HTMLElement | null) =>
+  el?.getAnimations?.().filter((a) => a.id !== MOVE_ID)
 
 const hasRunningTransition = (el: HTMLElement | null): boolean =>
   !!anims(el)?.some((a) => 'transitionProperty' in a)

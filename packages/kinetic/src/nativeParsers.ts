@@ -11,6 +11,8 @@ const EASING_NAMES = new Set([
   'ease-in-out',
 ])
 
+const EASING_FUNCTION = /(?:cubic-bezier|linear)\([^)]*\)/
+
 export type TransitionConfig = {
   property: string
   duration: number
@@ -27,7 +29,8 @@ export type TransitionConfig = {
 export const parseTransitionString = (
   transition: string,
 ): TransitionConfig[] => {
-  return transition.split(',').map((part) => {
+  // Top-level commas only: `cubic-bezier(…)` and `linear(…)` hold some too
+  return transition.split(/,(?![^(]*\))/).map((part) => {
     const tokens = part.trim().split(/\s+/)
     const property = tokens[0] || 'all'
 
@@ -43,13 +46,10 @@ export const parseTransitionString = (
       }
     }
 
-    let easingName = 'ease'
-    for (const t of tokens) {
-      if (EASING_NAMES.has(t)) {
-        easingName = t
-        break
-      }
-    }
+    const easingName =
+      part.match(EASING_FUNCTION)?.[0] ??
+      tokens.find((t) => EASING_NAMES.has(t)) ??
+      'ease'
 
     return { property, duration, easingName }
   })

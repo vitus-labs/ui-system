@@ -9,7 +9,7 @@ Monorepo with 15 packages under `packages/`, managed with Bun workspaces. Publis
 ```
 packages/
 ├── core/                  # CSS engine connector, init(), utilities (get, set, merge, compose, pick, omit)
-├── styler/                # CSS-in-JS engine (~7.0KB min+gz): css, styled, keyframes, ThemeProvider
+├── styler/                # CSS-in-JS engine (~7.1KB min+gz): css, styled, keyframes, ThemeProvider
 ├── connector-styler/      # Connects styler to core's engine interface
 ├── connector-emotion/     # Connects Emotion to core's engine interface
 ├── connector-styled-components/  # Connects styled-components to core's engine interface
@@ -18,7 +18,7 @@ packages/
 ├── attrs/                 # Chainable component factory: attrs().attrs().config().statics().compose()
 ├── rocketstyle/           # Multi-state styling: dimensions, themes, dark/light mode
 ├── rocketstories/         # Auto-generated Storybook stories from rocketstyle components
-├── unistyle/              # 250+ CSS property mappings, responsive breakpoints, unit conversion
+├── unistyle/              # 460+ CSS property mappings, responsive breakpoints, unit conversion
 ├── coolgrid/              # Responsive 12-column grid: Container, Row, Col
 ├── hooks/                 # 36 React hooks (DOM, state, accessibility, timing, theme)
 ├── kinetic/               # CSS-transition animations: kinetic() factory — transition, collapse, stagger, group modes
@@ -112,6 +112,8 @@ import { fadeUp } from '@vitus-labs/kinetic-presets'
 // are internal renderers, NOT exports.
 const FadeUp = kinetic('div').preset(fadeUp)
 const StaggerList = kinetic('ul').preset(fadeUp).stagger({ interval: 50 })
+// Siblings slide to their new place (Move.tsx); `.group({ move: false })` opts out
+const AnimatedList = kinetic('ul').preset(fadeUp).group()
 
 <FadeUp show={visible}>Animated content</FadeUp>
 <StaggerList show={visible}>

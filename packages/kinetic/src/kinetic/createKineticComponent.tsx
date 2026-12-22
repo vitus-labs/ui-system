@@ -6,6 +6,7 @@ import StaggerRenderer from './StaggerRenderer'
 import TransitionRenderer from './TransitionRenderer'
 import type {
   ClassConfig,
+  GroupConfigOpts,
   KineticComponent,
   KineticConfig,
   KineticMode,
@@ -223,8 +224,12 @@ const createKineticComponent = <
         ...opts,
       }),
 
-    group: () =>
-      createKineticComponent<Tag, 'group'>({ ...config, mode: 'group' }),
+    group: (opts?: GroupConfigOpts) =>
+      createKineticComponent<Tag, 'group'>({
+        ...config,
+        mode: 'group',
+        ...opts,
+      }),
   }) as unknown as KineticComponent<Tag, Mode>
 }
 

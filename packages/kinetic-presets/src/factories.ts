@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { motion } from './easing'
 import type {
   BlurOptions,
   Direction,
@@ -38,6 +39,10 @@ const directionToZero = (direction: Direction): string => {
   }
 }
 
+// A given easing applies to everything, opacity included
+const enterWith = (duration: number, easing: string | undefined): string =>
+  easing ? `all ${duration}ms ${easing}` : motion(`${duration}ms`)
+
 // ─── createFade ─────────────────────────────────────────────────────
 
 /**
@@ -56,14 +61,14 @@ export const createFade = ({
   distance = 16,
   duration = 300,
   leaveDuration = 200,
-  easing = 'ease-out',
+  easing,
   leaveEasing = 'ease-in',
 }: FadeOptions = {}): Preset => {
   if (!direction) {
     return {
       enterStyle: { opacity: 0 },
       enterToStyle: { opacity: 1 },
-      enterTransition: `all ${duration}ms ${easing}`,
+      enterTransition: `all ${duration}ms ${easing ?? 'ease-out'}`,
       leaveStyle: { opacity: 1 },
       leaveToStyle: { opacity: 0 },
       leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,
@@ -76,7 +81,7 @@ export const createFade = ({
   return {
     enterStyle: { opacity: 0, transform: translate },
     enterToStyle: { opacity: 1, transform: zero },
-    enterTransition: `all ${duration}ms ${easing}`,
+    enterTransition: enterWith(duration, easing),
     leaveStyle: { opacity: 1, transform: zero },
     leaveToStyle: { opacity: 0, transform: translate },
     leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,
@@ -96,7 +101,7 @@ export const createSlide = ({
   distance = 16,
   duration = 300,
   leaveDuration = 200,
-  easing = 'ease-out',
+  easing,
   leaveEasing = 'ease-in',
 }: SlideOptions = {}): Preset => {
   const translate = directionToTranslate(direction, distance)
@@ -105,7 +110,7 @@ export const createSlide = ({
   return {
     enterStyle: { opacity: 0, transform: translate },
     enterToStyle: { opacity: 1, transform: zero },
-    enterTransition: `all ${duration}ms ${easing}`,
+    enterTransition: enterWith(duration, easing),
     leaveStyle: { opacity: 1, transform: zero },
     leaveToStyle: { opacity: 0, transform: translate },
     leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,
@@ -121,19 +126,19 @@ export const createSlide = ({
  * createScale({ from: 0.8, duration: 400 })
  *
  * @example
- * // Use spring easing for bounce effect
- * createScale({ from: 0.5, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' })
+ * // On a spring
+ * createScale({ from: 0.5, ...spring({ bounce: 0.5 }) })
  */
 export const createScale = ({
   from = 0.9,
   duration = 300,
   leaveDuration = 200,
-  easing = 'ease-out',
+  easing,
   leaveEasing = 'ease-in',
 }: ScaleOptions = {}): Preset => ({
   enterStyle: { opacity: 0, transform: `scale(${from})` },
   enterToStyle: { opacity: 1, transform: 'scale(1)' },
-  enterTransition: `all ${duration}ms ${easing}`,
+  enterTransition: enterWith(duration, easing),
   leaveStyle: { opacity: 1, transform: 'scale(1)' },
   leaveToStyle: { opacity: 0, transform: `scale(${from})` },
   leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,
@@ -155,12 +160,12 @@ export const createRotate = ({
   degrees = 15,
   duration = 300,
   leaveDuration = 200,
-  easing = 'ease-out',
+  easing,
   leaveEasing = 'ease-in',
 }: RotateOptions = {}): Preset => ({
   enterStyle: { opacity: 0, transform: `rotate(${-degrees}deg)` },
   enterToStyle: { opacity: 1, transform: 'rotate(0)' },
-  enterTransition: `all ${duration}ms ${easing}`,
+  enterTransition: enterWith(duration, easing),
   leaveStyle: { opacity: 1, transform: 'rotate(0)' },
   leaveToStyle: { opacity: 0, transform: `rotate(${degrees}deg)` },
   leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,
@@ -183,7 +188,7 @@ export const createBlur = ({
   scale,
   duration = 300,
   leaveDuration = 200,
-  easing = 'ease-out',
+  easing,
   leaveEasing = 'ease-in',
 }: BlurOptions = {}): Preset => {
   const hidden: Record<string, unknown> = {
@@ -203,7 +208,7 @@ export const createBlur = ({
   return {
     enterStyle: hidden as CSSProperties,
     enterToStyle: visible as CSSProperties,
-    enterTransition: `all ${duration}ms ${easing}`,
+    enterTransition: enterWith(duration, easing),
     leaveStyle: visible as CSSProperties,
     leaveToStyle: hidden as CSSProperties,
     leaveTransition: `all ${leaveDuration}ms ${leaveEasing}`,

@@ -193,7 +193,9 @@ describe('createBlur', () => {
 
   it('custom duration', () => {
     const p = createBlur({ duration: 500, leaveDuration: 250 })
-    expect(p.enterTransition).toBe('all 500ms ease-out')
+    expect(p.enterTransition).toBe(
+      'all 500ms cubic-bezier(0.25, 1, 0.5, 1), opacity 500ms ease-out',
+    )
     expect(p.leaveTransition).toBe('all 250ms ease-in')
   })
 })

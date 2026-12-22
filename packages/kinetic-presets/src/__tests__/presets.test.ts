@@ -453,13 +453,11 @@ describe('presets — rotations', () => {
 // ─── Bounce / Spring ────────────────────────────────────────────────
 
 describe('presets — bounce/spring', () => {
-  it('bounceIn uses bounce easing', () => {
-    expect(bounceIn.enterTransition).toContain(
-      'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
-    )
+  it('bounceIn uses a bouncy spring', () => {
+    expect(bounceIn.enterTransition).toContain('ms linear(0, ')
   })
 
-  it('all bounce variants use bounce easing', () => {
+  it('all bounce variants use a bouncy spring', () => {
     const bouncePresets = [
       bounceIn,
       bounceInUp,
@@ -468,16 +466,12 @@ describe('presets — bounce/spring', () => {
       bounceInRight,
     ]
     for (const p of bouncePresets) {
-      expect(p.enterTransition).toContain(
-        'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
-      )
+      expect(p.enterTransition).toContain('ms linear(0, ')
     }
   })
 
-  it('springIn uses spring easing', () => {
-    expect(springIn.enterTransition).toContain(
-      'cubic-bezier(0.34, 1.56, 0.64, 1)',
-    )
+  it('springIn uses a spring', () => {
+    expect(springIn.enterTransition).toContain('ms linear(0, ')
   })
 
   it('bounceIn scales from 0.5', () => {
@@ -934,18 +928,16 @@ describe('presets — fly', () => {
 })
 
 describe('presets — pop/rubber/squish', () => {
-  it('popIn uses spring easing + scale(0.3)', () => {
+  it('popIn uses a spring + scale(0.3)', () => {
     expect(popIn.enterStyle).toEqual({
       opacity: 0,
       transform: 'scale(0.3)',
     })
-    expect(popIn.enterTransition).toContain('cubic-bezier(0.34, 1.56, 0.64, 1)')
+    expect(popIn.enterTransition).toContain('ms linear(0, ')
   })
 
-  it('rubberIn uses elastic easing', () => {
-    expect(rubberIn.enterTransition).toContain(
-      'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-    )
+  it('rubberIn uses a spring', () => {
+    expect(rubberIn.enterTransition).toContain('ms linear(0, ')
   })
 
   it('squishX uses non-uniform scale', () => {

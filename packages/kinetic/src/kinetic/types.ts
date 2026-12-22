@@ -32,6 +32,8 @@ export type KineticConfig = StyleTransitionProps &
     interval?: number
     /** Stagger: reverse order on leave. */
     reverseLeave?: boolean
+    /** Group: how siblings slide to their new place, or `false`. */
+    move?: string | false
   }
 
 // ─── Class Config (for .enterClass / .leaveClass) ────────
@@ -66,6 +68,12 @@ export type StaggerConfigOpts = {
 export type GroupConfigOpts = {
   appear?: boolean
   timeout?: number
+  /**
+   * Duration and easing for children that slide to a new place when a sibling
+   * enters, leaves or the order changes. `false` lets them jump. Web only.
+   * Default: `'300ms cubic-bezier(0.2, 0, 0, 1)'`.
+   */
+  move?: string | false
 }
 
 // ─── Mode-specific component props ───────────────────────
@@ -165,7 +173,7 @@ export type KineticChain<Tag extends ElementType, Mode extends KineticMode> = {
     interval?: number
     reverseLeave?: boolean
   }) => KineticComponent<Tag, 'stagger'>
-  group: () => KineticComponent<Tag, 'group'>
+  group: (opts?: GroupConfigOpts) => KineticComponent<Tag, 'group'>
 }
 
 // ─── The full kinetic component: renderable + chainable ───
