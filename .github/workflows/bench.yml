@@ -15,13 +15,13 @@ name: Bench
 # scheduler outliers drag it; p99 reaches 128ms against a 1.5ms min) while
 # min stays stable to within a few percent. Min is the closest thing to
 # "the work the code actually does" that this harness exposes.
-# Posts a sticky comment with per-scenario diffs and fails the job if any
-# styler row regresses by more than 10%.
+# Posts a sticky comment with per-scenario diffs and fails the job if a styler
+# row is more than 10% slower, in at least 8 of 10 rounds.
 #
 # Why same-runner comparison: CI hardware varies (different CPUs, noisy
 # neighbours), so absolute ops/sec across runs is meaningless. Running
-# both bases on the same runner back-to-back makes comparison variance-
-# free.
+# both bases on the same runner back-to-back removes that difference. A few
+# percent of noise remain.
 #
 # Path-filtered to PRs that could plausibly affect styler perf.
 
@@ -170,17 +170,37 @@ jobs:
             echo "note=main does not yet contain the bench script — skipping comparison" >&2
           fi
 
-      - name: Install + build + bench on main
+      - name: Install + build main
         if: steps.main_has_bench.outputs.present == 'true'
         run: |
           set -e
           cd __main__
           bun install --frozen-lockfile
           bun run --filter='@vitus-labs/styler' build
-          cd packages/styler
-          NODE_ENV=production bun run bench > /tmp/main-bench.txt 2>&1
-          echo "=== MAIN BENCH OUTPUT ==="
-          cat /tmp/main-bench.txt
+          # Same benchmark on both sides, so a PR that changes the benchmark
+          # still compares two engines and not two benchmarks.
+          cp "$GITHUB_WORKSPACE/packages/styler/benchmarks/css-perf.bench.tsx" packages/styler/benchmarks/
+
+      # The same code can differ by more than 10% between two processes. So
+      # the versions take turns for ten short rounds. Simulated with 36 rounds
+      # of identical code: one round per side gives a false alarm on 56% of
+      # PRs, this rule on 3%, and it finds a 20% slowdown in 96% or more.
+      - name: Compare PR and main, taking turns
+        if: steps.main_has_bench.outputs.present == 'true'
+        env:
+          NODE_ENV: production
+          BENCH_ONLY: styler
+          BENCH_TIME: 200
+        run: |
+          set -e
+          run() { (cd "$2/packages/styler" && bun benchmarks/css-perf.bench.tsx > "/tmp/$1-round-$3.txt"); }
+          for i in $(seq 10 19); do
+            if [ $((i % 2)) -eq 0 ]; then
+              run pr . "$i"; run main __main__ "$i"
+            else
+              run main __main__ "$i"; run pr . "$i"
+            fi
+          done
 
       # ─── Compare + post comment ───────────────────────────────────
       - name: Compare + post comment
@@ -192,9 +212,12 @@ jobs:
             const fs = require('fs')
             const prText = fs.readFileSync('/tmp/pr-bench.txt', 'utf8')
             const mainHas = process.env.MAIN_HAS_BENCH === 'true'
-            const mainText = mainHas
-              ? fs.readFileSync('/tmp/main-bench.txt', 'utf8')
-              : null
+            const rounds = (side) =>
+              fs
+                .readdirSync('/tmp')
+                .filter((f) => f.startsWith(`${side}-round-`))
+                .sort()
+                .map((f) => parse(fs.readFileSync(`/tmp/${f}`, 'utf8')))
 
             const parse = (text) => {
               const out = {}
@@ -229,16 +252,25 @@ jobs:
             // `floor` is a plain div + static className with no CSS-in-JS at
             // all. It exists to keep the CSR rows honest — see below.
             const FLOOR_NOTE =
-              '<sub><b>floor</b> = plain div + static className, no CSS-in-JS in the path. The CSR rows are dominated by React\'s createRoot/render/unmount, not by the styling library: the floor lands within a few percent of — and often below — every library, so CSR deltas there are noise, not headroom. The SSR rows do ~30x more CSS work per op and are the meaningful comparison.</sub>'
+              '<sub><b>floor</b> = plain div + static className, no CSS-in-JS in the path. It has to be the fastest row; if it is not, the benchmark is broken. The csr rows run in jsdom, so they are for comparing two versions of styler. To compare libraries, use `bun run bench:browser`.</sub>'
 
-            const prData = parse(prText)
-            const mainData = mainText ? parse(mainText) : null
+            const prRounds = mainHas ? rounds('pr') : [parse(prText)]
+            const mainRounds = mainHas ? rounds('main') : null
+            const prData = prRounds[0] ?? {}
+            if (Object.keys(prData).length === 0) throw new Error('No benchmark rows found')
+
+            const median = (values) => {
+              const sorted = [...values].sort((x, y) => x - y)
+              const mid = sorted.length >> 1
+              return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+            }
 
             const REGRESSION_THRESHOLD = -0.10
+            const SLOWER_IN = 0.8 // and in at least this part of the rounds
             let body
             const violations = []
 
-            if (!mainData) {
+            if (!mainRounds) {
               const sceneRows = Object.entries(prData)
                 .map(
                   ([s, libs]) =>
@@ -267,26 +299,28 @@ jobs:
               ].join('\n')
             } else {
               const lines = []
-              const scenarios = new Set([
-                ...Object.keys(prData),
-                ...Object.keys(mainData),
-              ])
-              for (const scene of scenarios) {
-                const pr = prData[scene]?.styler
-                const base = mainData[scene]?.styler
-                if (pr == null || base == null) continue
+              for (const scene of Object.keys(prData)) {
+                const prOps = prRounds.map((r) => r[scene]?.styler)
+                const mainOps = mainRounds.map((r) => r[scene]?.styler)
+                if ([...prOps, ...mainOps].some((ops) => !ops))
+                  throw new Error(`A round is missing ${scene}`)
+                const pr = median(prOps)
+                const base = median(mainOps)
                 const pct = (pr - base) / base
+                const slower = prOps.filter((ops, i) => ops < mainOps[i]).length
+                const regressed =
+                  pct <= REGRESSION_THRESHOLD && slower >= SLOWER_IN * prOps.length
                 const sign = pct >= 0 ? '+' : ''
                 const emoji =
-                  pct >= 0.05
+                  pct >= 0.05 && slower <= (1 - SLOWER_IN) * prOps.length
                     ? '🚀'
-                    : pct <= REGRESSION_THRESHOLD
+                    : regressed
                       ? '🔴'
                       : '🟢'
                 lines.push(
-                  `| ${scene} | ${base.toFixed(0)} ops/s | ${pr.toFixed(0)} ops/s | ${emoji} ${sign}${(pct * 100).toFixed(1)}% |`,
+                  `| ${scene} | ${base.toFixed(0)} ops/s | ${pr.toFixed(0)} ops/s | ${emoji} ${sign}${(pct * 100).toFixed(1)}% | ${slower} of ${prOps.length} |`,
                 )
-                if (pct <= REGRESSION_THRESHOLD) {
+                if (regressed) {
                   violations.push(
                     `\`${scene}\` styler regressed ${(pct * 100).toFixed(1)}% (${base.toFixed(0)} → ${pr.toFixed(0)} ops/s)`,
                   )
@@ -306,27 +340,21 @@ jobs:
                 '',
                 '### styler · PR vs main (same runner)',
                 '',
-                '| Scenario | main | PR | Δ |',
-                '|---|---|---|---|',
+                '| Scenario | main | PR | Δ | PR slower in |',
+                '|---|---|---|---|---|',
                 ...lines,
                 '',
                 FLOOR_NOTE,
                 '',
-                '<details><summary>Full bench output</summary>',
+                '<details><summary>All libraries, one round on the PR branch</summary>',
                 '',
-                '**PR:**',
                 '```',
                 prText,
                 '```',
                 '',
-                '**main:**',
-                '```',
-                mainText,
-                '```',
-                '',
                 '</details>',
                 '',
-                '_Threshold: -10% regression fails this job. PR vs main runs on the same runner — variance-free._',
+                '_Medians of ten rounds in which PR and main take turns on the same runner. The job fails if a scenario is more than 10% slower and slower in at least 8 of the 10 rounds._',
               ].join('\n')
             }
 

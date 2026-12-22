@@ -12,8 +12,9 @@
  *   2. ssr-dynamic  — template reads a prop via function interpolation.
  *   3. ssr-themed   — template reads from ThemeProvider context.
  *
- * Client scenarios (jsdom + react-dom/client):
- *   4. csr-mount    — createRoot + render fresh tree (cold cache).
+ * Client scenarios (jsdom + react-dom/client). To compare libraries, prefer
+ * `bun run bench:browser`, which uses a real one:
+ *   4. csr-mount    — createRoot + render fresh tree.
  *   5. csr-update   — render initial tree, then update props N times.
  *   6. csr-many     — mount many different components per tick (cache-bust).
  *
@@ -27,39 +28,58 @@
  * per-render cost.
  */
 
-// ─── jsdom bootstrap (must be before react-dom/client) ───────────────
-import { JSDOM } from 'jsdom'
+// ─── One process for the server rows, one for the browser rows ───────
+// Every library decides on import whether it is on a server. So the browser
+// rows need a `document` before the import, and the server rows must not have
+// one. Static imports would run first, whatever stands above them.
+import { spawnSync } from 'node:child_process'
+import type { Root } from 'react-dom/client'
 
-const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
-  url: 'http://localhost/',
-  pretendToBeVisual: true,
-})
-;(globalThis as any).window = dom.window
-;(globalThis as any).document = dom.window.document
-;(globalThis as any).navigator = dom.window.navigator
-;(globalThis as any).HTMLElement = dom.window.HTMLElement
-;(globalThis as any).Element = dom.window.Element
-;(globalThis as any).Node = dom.window.Node
-;(globalThis as any).getComputedStyle = dom.window.getComputedStyle
+const side = process.argv[2]
+if (!side) {
+  for (const s of ['server', 'browser']) {
+    const { status } = spawnSync(process.execPath, [import.meta.path, s], {
+      stdio: 'inherit',
+    })
+    if (status) process.exit(status)
+  }
+  process.exit(0)
+}
+const IS_BROWSER = side === 'browser'
 
-// ─── Imports after jsdom is ready ────────────────────────────────────
-import React from 'react'
-import { renderToString } from 'react-dom/server'
-import { type Root, createRoot } from 'react-dom/client'
-import { Bench } from 'tinybench'
+if (IS_BROWSER) {
+  const { JSDOM } = await import('jsdom')
+  const { window } = new JSDOM('<!doctype html><html><body></body></html>', {
+    url: 'http://localhost/',
+    pretendToBeVisual: true,
+  })
+  const { document, navigator, HTMLElement, Element, Node } = window
+  Object.assign(globalThis, {
+    window,
+    document,
+    navigator,
+    HTMLElement,
+    Element,
+    Node,
+    getComputedStyle: window.getComputedStyle,
+  })
+}
 
-import {
-  ThemeProvider as StylerProvider,
-  styled as stylerStyled,
-} from '../lib/index.js'
-
-import scStyled, {
+const { default: React } = await import('react')
+const { flushSync } = await import('react-dom')
+const { renderToString } = await import('react-dom/server')
+const { createRoot } = await import('react-dom/client')
+const { Bench } = await import('tinybench')
+const { ThemeProvider: StylerProvider, styled: stylerStyled } = await import(
+  '../lib/index.js'
+)
+const {
+  default: scStyled,
   ServerStyleSheet,
-  ThemeProvider as ScProvider,
-} from 'styled-components'
-
-import { ThemeProvider as EmProvider } from '@emotion/react'
-import emStyled from '@emotion/styled'
+  ThemeProvider: ScProvider,
+} = await import('styled-components')
+const { ThemeProvider: EmProvider } = await import('@emotion/react')
+const { default: emStyled } = await import('@emotion/styled')
 
 const SSR_N = 500 // renders per SSR tick
 const CSR_N = 100 // mounts/updates per CSR tick
@@ -76,22 +96,13 @@ const emStatic = emStyled.div`color: red; padding: 8px;`
  * Zero-CSS-in-JS floor: a plain div carrying a static className — the same
  * DOM shape a styled component emits, with no styling library in the path.
  *
- * Present because the CSR rows below are NOT measuring CSS-in-JS. Measured
- * 2026-08-27, this floor comes out ~7% SLOWER than styler and emotion on
- * both csr-mount and csr-update. A component doing no styling work cannot
- * genuinely be slower than one doing real work, so that gap is React's
- * createRoot/render/unmount machinery plus harness noise — which is what
- * the CSR numbers are dominated by. Read every CSR row against this floor:
- * if a library is within a few percent of it, the scenario has no headroom
- * to win and any "improvement" there is noise.
- *
- * The SSR rows are the opposite: ~0.5-0.6 ms/op against ~0.02 ms/op for
- * CSR, so roughly 30x more actual CSS work per op. That is where styler's
- * lead (1.5-1.6x emotion, ~6x styled-components) is real and where any
- * genuine optimisation has room to show up.
+ * It has to be the fastest row of its scenario. If a library beats it, the
+ * benchmark is broken, not the library fast. From August to December 2026
+ * this floor was slower than all three libraries, and the reason was that no
+ * component was rendered at all (see "CSR helpers").
  */
-const floorComponent = ({ children }: any) =>
-  React.createElement('div', { className: 'vl-floor' }, children)
+const floorComponent = ({ color, children }: any) =>
+  React.createElement('div', { className: color === '#f00' ? 'vl-a' : 'vl-b' }, children)
 
 const stylerDynamic = stylerStyled.div<{ color: string }>`
   color: ${(p) => p.color};
@@ -184,10 +195,34 @@ const ssrScThemed = (Component: any) => {
 }
 
 // ─── CSR helpers ─────────────────────────────────────────────────────
-// Fresh container + createRoot per tick. Mount N components in one batch.
-const csrMount = (Component: any) => {
+// `root.render` only schedules the work, and an `unmount` right after it
+// cancels it. Until 2026-12-22 these helpers did exactly that: the rows
+// measured `createRoot` and no component ever ran. `flushSync` renders now,
+// and `expectRendered` stops the benchmark if that is ever lost again.
+const render = (root: Root, element: any) =>
+  flushSync(() => root.render(element))
+
+const expectRendered = (container: HTMLElement, count: number) => {
+  if (container.childElementCount !== count)
+    throw new Error(
+      `rendered ${container.childElementCount} elements instead of ${count}`,
+    )
+}
+
+// React places 1,000 children of a root one by one, but the children of a
+// component in one go, as in a real page.
+const Page = ({ children }: any) => children
+
+const mountOnce = (children: any[]) => {
   const container = document.createElement('div')
   const root = createRoot(container)
+  render(root, React.createElement(Page, null, children))
+  expectRendered(container, children.length)
+  flushSync(() => root.unmount())
+}
+
+// Fresh container + createRoot per tick. Mount N components in one batch.
+const csrMount = (Component: any) => {
   const children = []
   for (let i = 0; i < CSR_N; i++) {
     children.push(
@@ -197,66 +232,47 @@ const csrMount = (Component: any) => {
       }),
     )
   }
-  root.render(React.createElement(React.Fragment, null, children))
-  root.unmount()
+  mountOnce(children)
 }
 
 // Mount once, then update N times (each update re-renders with new prop).
 const csrUpdate = (Component: any) => {
   const container = document.createElement('div')
   const root: Root = createRoot(container)
-  root.render(React.createElement(Component, { color: '#000' }))
+  render(root, React.createElement(Component, { color: '#000' }))
   for (let i = 0; i < CSR_N; i++) {
-    root.render(
-      React.createElement(Component, { color: i % 2 ? '#f00' : '#0f0' }),
-    )
+    render(root, React.createElement(Component, { color: i % 2 ? '#f00' : '#0f0' }))
   }
-  root.unmount()
+  expectRendered(container, 1)
+  flushSync(() => root.unmount())
 }
 
 // Cache-bust scenario: mount N DIFFERENT styled components per tick. This
 // exposes per-template setup cost (vs per-render cost which dominates the
 // other scenarios). Each component is created inside the tick so module-
 // level caches don't help.
-const csrManyStyler = () => {
-  const container = document.createElement('div')
-  const root = createRoot(container)
+const csrMany = (styled: any) => {
   const children = []
   for (let i = 0; i < MANY_N; i++) {
-    const C = stylerStyled.div<{ c: string }>`color: ${(p) => p.c};`
+    const C = styled.div`color: ${(p: any) => p.c};`
     children.push(React.createElement(C, { key: i, c: '#abc' }))
   }
-  root.render(React.createElement(React.Fragment, null, children))
-  root.unmount()
-}
-const csrManySc = () => {
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  const children = []
-  for (let i = 0; i < MANY_N; i++) {
-    const C = scStyled.div<{ c: string }>`color: ${(p) => p.c};`
-    children.push(React.createElement(C, { key: i, c: '#abc' }))
-  }
-  root.render(React.createElement(React.Fragment, null, children))
-  root.unmount()
-}
-const csrManyEm = () => {
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  const children = []
-  for (let i = 0; i < MANY_N; i++) {
-    const C = emStyled.div<{ c: string }>`color: ${(p) => p.c};`
-    children.push(React.createElement(C, { key: i, c: '#abc' }))
-  }
-  root.render(React.createElement(React.Fragment, null, children))
-  root.unmount()
+  mountOnce(children)
 }
 
 // ─── Bench ───────────────────────────────────────────────────────────
-const bench = new Bench({ time: 1500, warmupTime: 300 })
+// CI compares two versions of styler in many short rounds: BENCH_ONLY=styler
+// BENCH_TIME=200. One long round per version isn't enough, because the same
+// code can differ by more than 10% from one process to the next.
+const only = process.env.BENCH_ONLY
+const bench = new Bench({
+  time: Number(process.env.BENCH_TIME ?? 1500),
+  warmupTime: Math.min(300, Number(process.env.BENCH_TIME ?? 300)),
+  throws: true,
+})
 
-bench
-  // SSR
+if (!IS_BROWSER)
+  bench
   .add('styler  · ssr-static  · 500x', () => ssrStatic(stylerStatic))
   .add('sc      · ssr-static  · 500x', () => ssrScStatic(scStatic))
   .add('emotion · ssr-static  · 500x', () => ssrStatic(emStatic))
@@ -266,7 +282,9 @@ bench
   .add('styler  · ssr-themed  · 500x', () => ssrThemed(stylerThemed, StylerProvider))
   .add('sc      · ssr-themed  · 500x', () => ssrScThemed(scThemed))
   .add('emotion · ssr-themed  · 500x', () => ssrThemed(emThemed, EmProvider))
-  // CSR
+
+if (IS_BROWSER)
+  bench
   .add('floor   · csr-mount   · 100x', () => csrMount(floorComponent))
   .add('styler  · csr-mount   · 100x', () => csrMount(stylerDynamic))
   .add('sc      · csr-mount   · 100x', () => csrMount(scDynamic))
@@ -275,9 +293,13 @@ bench
   .add('styler  · csr-update  · 100x', () => csrUpdate(stylerDynamic))
   .add('sc      · csr-update  · 100x', () => csrUpdate(scDynamic))
   .add('emotion · csr-update  · 100x', () => csrUpdate(emDynamic))
-  .add('styler  · csr-many    · 50x',  () => csrManyStyler())
-  .add('sc      · csr-many    · 50x',  () => csrManySc())
-  .add('emotion · csr-many    · 50x',  () => csrManyEm())
+  .add('styler  · csr-many    · 50x',  () => csrMany(stylerStyled))
+  .add('sc      · csr-many    · 50x',  () => csrMany(scStyled))
+  .add('emotion · csr-many    · 50x',  () => csrMany(emStyled))
+
+if (only)
+  for (const { name } of bench.tasks)
+    if (!name.startsWith(only)) bench.remove(name)
 
 await bench.run()
 
@@ -288,8 +310,9 @@ const rows = bench.tasks.map((t) => {
   return {
     scenario,
     lib,
-    'ops/sec': r.throughput.mean,
-    'ms/op': r.latency.mean,
+    // The median: one pause of the garbage collector can't move it.
+    'ops/sec': 1000 / r.latency.p50,
+    'ms/op': r.latency.p50,
   }
 }).filter((r): r is NonNullable<typeof r> => r !== null)
 
@@ -298,10 +321,13 @@ for (const r of rows) {
   ;(grouped[r.scenario] ??= []).push(r)
 }
 
-console.log('\n=== CSS-in-JS perf — styler vs styled-components vs emotion ===\n')
-console.log(`Runtime: bun ${process.versions.bun ?? 'n/a'}, react ${React.version}`)
-console.log(`SSR per-tick: ${SSR_N} renderToString calls`)
-console.log(`CSR per-tick: ${CSR_N} mounts / updates, ${MANY_N} distinct components for csr-many\n`)
+console.log(
+  `\n=== ${side}: styler vs styled-components vs emotion ===\n\n` +
+    `Runtime: bun ${process.versions.bun ?? 'n/a'}, react ${React.version}\n` +
+    (IS_BROWSER
+      ? `Per tick: ${CSR_N} mounts / updates in jsdom, ${MANY_N} distinct components for csr-many\n`
+      : `Per tick: ${SSR_N} renderToString calls\n`),
+)
 
 for (const [scenario, group] of Object.entries(grouped)) {
   group.sort((a, b) => Number(b['ops/sec']) - Number(a['ops/sec']))

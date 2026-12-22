@@ -53,6 +53,7 @@
     "bench": "NODE_ENV=production bun benchmarks/css-perf.bench.tsx",
     "bench:micro": "NODE_ENV=production bun benchmarks/micro.bench.tsx",
     "bench:page": "node benchmarks/page.bench.mjs",
+    "bench:browser": "bun benchmarks/browser.bench.mjs",
     "bench:size": "bun benchmarks/size.mjs",
     "lint": "biome check src/",
     "test": "vitest run",

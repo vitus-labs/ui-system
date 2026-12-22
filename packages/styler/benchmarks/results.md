@@ -16,24 +16,51 @@ Node 26.1.0. 1,000 elements from 40 styled components, a quarter of them with va
 
 The two styler rows are the same code, so their difference (5%) is the noise. styled-components gets one `ServerStyleSheet` per page, as its documentation says. Emotion has a second way to render on the server (`extractCriticalToChunks`), which avoids the tag per element and needs setup code; it isn't measured here.
 
+## The same page in a browser: `bun run bench:browser`
+
+styler 2.10.1. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice, and the tables have the average. The two runs differ by up to 0.04 ms in Chromium, 0.24 ms in WebKit and 0.18 ms in Firefox.
+
+| Chromium 159 | First mount | Mount again | Update |
+|---|---:|---:|---:|
+| React, no styles | 0.44 | 0.43 | 0.21 |
+| **styler** | **0.62** | **0.50** | **0.29** |
+| styled-components | 1.13 | 0.71 | 0.51 |
+| Emotion | 1.56 | 1.20 | 1.06 |
+
+| WebKit 27.2 | First mount | Mount again | Update |
+|---|---:|---:|---:|
+| React, no styles | 0.71 | 0.68 | 0.22 |
+| **styler** | **0.87** | **0.72** | **0.32** |
+| styled-components | 1.88 | 0.98 | 0.52 |
+| Emotion | 2.29 | 1.36 | 0.90 |
+
+| Firefox (Playwright build 1572) | First mount | Mount again | Update |
+|---|---:|---:|---:|
+| React, no styles | 1.43 | 1.38 | 0.37 |
+| **styler** | **1.67** | **1.57** | **0.53** |
+| styled-components | 2.64 | 1.94 | 0.87 |
+| Emotion | 2.77 | 2.31 | 1.35 |
+
+Layout and paint aren't included. They cost the same for the same CSS.
+
 ## One element at a time: `bun run bench`
 
-Bun 1.5.0. Operations per second, higher is better. An operation is 500 `renderToString` calls, 100 mounts or updates in jsdom, or 50 different components mounted for the first time.
+styler 2.10.1, Bun 1.5.0. Operations per second from the median time, higher is better. An operation is 500 `renderToString` calls, 100 mounts or updates in jsdom, or 50 different components mounted for the first time. CI runs this on every pull request that touches the engine and compares it with `main`.
 
 | | styler | Emotion | styled-components | No library |
 |---|---:|---:|---:|---:|
-| Server, static template | **1,462** | 973 | 214 | – |
-| Server, value from a prop | **1,218** | 869 | 222 | – |
-| Server, value from the theme | **1,239** | 857 | 203 | – |
-| Browser, mount | 49,482 | 50,935 | 51,190 | 47,813 |
-| Browser, update | 36,731 | 38,138 | 39,033 | 36,105 |
-| Browser, 50 different components | **48,377** | 46,239 | 14,743 | – |
+| Server, static template | **2,148** | 1,106 | 563 | – |
+| Server, value from a prop | **1,548** | 1,012 | 494 | – |
+| Server, value from the theme | **1,443** | 966 | 492 | – |
+| jsdom, mount | **6,206** | 4,477 | 5,363 | 7,767 |
+| jsdom, update | **4,887** | 4,094 | 4,653 | 5,893 |
+| jsdom, 50 different components | **10,453** | 8,795 | 2,060 | – |
 
 How to read it:
 
-- **The server rows make styled-components look slower than it is on a page.** Each call renders one element and needs a new `ServerStyleSheet`, whose cost a real page pays once. Use the page benchmark to compare libraries; these rows are here to catch regressions in styler.
-- **Mount and update are a tie.** The version with no styling library at all isn't faster, so differences of a few percent say nothing about the libraries.
-- jsdom doesn't lay out or paint. A browser does, and that costs the same for the same CSS.
+- **It is made to catch regressions in styler, not to compare libraries.** Use the two page benchmarks for that. On the server, each call here renders one element with its own `ServerStyleSheet`, whose cost a real page pays once. jsdom is not a browser.
+- **The same code can differ by 10% or more from one run to the next.** CI takes turns between the two versions for ten rounds, compares medians, and fails only if the new version is also slower in at least 8 of the 10.
+- **"No library" has to win.** If it doesn't, the benchmark is broken.
 
 ## Download size: `bun run bench:size`
 
@@ -49,3 +76,10 @@ Everything each library exports, bundled by Bun, minified and gzipped, productio
 ## Corrections
 
 Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler takes 0.49 ms and styled-components 1.69 ms, which is 3.4× as long.
+
+Until 2026-12-22 the browser rows of `bun run bench` didn't measure what they said, for two reasons:
+
+1. They called `root.render()` and then `root.unmount()`. `render` only schedules the work and `unmount` cancels it, so no component ever ran. The published "tie" between all libraries, and between them and no library at all, was a measurement of `createRoot`. The regressions of 10% and more that CI reported on these rows in June 2026 were noise.
+2. All libraries were imported before the simulated browser existed, so they worked in server mode. That also slowed down the server rows of styled-components by more than half (214 instead of 563 operations per second).
+
+The benchmark now stops if the number of rendered elements is wrong, and the server and browser rows run in separate processes. CI used to compare one run of each version, which flagged identical code as 11% slower on the pull request that fixed all this; it now compares ten.
