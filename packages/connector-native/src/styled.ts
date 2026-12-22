@@ -10,12 +10,7 @@ type StyledOptions = {
 }
 
 type Interpolation =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | ((props: any) => any)
+  string | number | boolean | null | undefined | ((props: any) => any)
 
 const shouldForwardByDefault = (key: string): boolean =>
   key !== 'as' && !key.startsWith('$') && !key.startsWith('data-')

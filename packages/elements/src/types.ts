@@ -55,10 +55,7 @@ export type ContentAlignY =
   | 'block'
 
 export type ContentDirection =
-  | 'inline'
-  | 'rows'
-  | 'reverseInline'
-  | 'reverseRows'
+  'inline' | 'rows' | 'reverseInline' | 'reverseRows'
 
 export type ContentBoolean = boolean
 export type ContentSimpleValue = string | number

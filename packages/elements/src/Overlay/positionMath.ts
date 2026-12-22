@@ -18,11 +18,7 @@ export type AlignX = 'left' | 'center' | 'right'
 export type AlignY = 'bottom' | 'top' | 'center'
 
 export type OverlayType =
-  | 'dropdown'
-  | 'tooltip'
-  | 'popover'
-  | 'modal'
-  | 'custom'
+  'dropdown' | 'tooltip' | 'popover' | 'modal' | 'custom'
 
 const DROPDOWN_TYPES: ReadonlySet<OverlayType> = new Set([
   'dropdown',

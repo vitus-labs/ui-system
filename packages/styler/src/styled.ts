@@ -74,8 +74,7 @@ const getDisplayName = (tag: Tag): string =>
 // same strings. Skips the per-template Map allocation in csr-many-style
 // workloads that mint distinct templates per tick.
 type StaticEntry =
-  | readonly [Tag, ComponentType<any>]
-  | Map<Tag, ComponentType<any>>
+  readonly [Tag, ComponentType<any>] | Map<Tag, ComponentType<any>>
 let staticComponentCache = new WeakMap<TemplateStringsArray, StaticEntry>()
 
 // Single-entry hot cache — just 3 reference comparisons, no Map/WeakMap overhead.

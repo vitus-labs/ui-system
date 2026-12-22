@@ -9,11 +9,7 @@ export type PrimitiveValue = string | number
 export type BorderColor = Color | Defaults
 
 export type BorderImageRepeat =
-  | 'stretch'
-  | 'repeat'
-  | 'round'
-  | 'space'
-  | Defaults
+  'stretch' | 'repeat' | 'round' | 'space' | Defaults
 
 export type GridProperty = 'auto' | number | `span ${number}`
 

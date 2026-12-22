@@ -21,12 +21,7 @@ export type ValueType = CreateValueType<number>
 export type ContainerWidth = CreateValueType<Value>
 
 export type ContentAlignX =
-  | 'center'
-  | 'left'
-  | 'right'
-  | 'spaceAround'
-  | 'spaceBetween'
-  | 'spaceEvenly'
+  'center' | 'left' | 'right' | 'spaceAround' | 'spaceBetween' | 'spaceEvenly'
 
 export type ConfigurationProps = Partial<{
   size: ValueType

@@ -31,8 +31,7 @@ export type StoryComponent<P = {}> = FC<P> &
   }>
 
 export type ElementType<T extends TObj | unknown = any> =
-  | ComponentType<T>
-  | ForwardRefExoticComponent<T>
+  ComponentType<T> | ForwardRefExoticComponent<T>
 
 export type RocketType = RocketComponentType & {
   VITUS_LABS__COMPONENT?: string
