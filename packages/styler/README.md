@@ -351,10 +351,10 @@ The same page in Chromium 159, JavaScript time only (`bun run bench:browser`, wh
 
 | | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.44 ms | 0.43 ms | 0.21 ms |
-| **@vitus-labs/styler** | **0.62 ms** | **0.50 ms** | **0.29 ms** |
-| styled-components | 1.13 ms | 0.71 ms | 0.51 ms |
-| Emotion | 1.56 ms | 1.20 ms | 1.06 ms |
+| React, no styles | 0.45 ms | 0.44 ms | 0.21 ms |
+| **@vitus-labs/styler** | **0.68 ms** | **0.55 ms** | **0.33 ms** |
+| styled-components | 1.22 ms | 0.74 ms | 0.54 ms |
+| Emotion | 1.59 ms | 1.26 ms | 1.12 ms |
 
 Safari's and Firefox's engines give the same order. The differences are fractions of a millisecond for 1,000 elements, so an app that feels slow has another reason.
 

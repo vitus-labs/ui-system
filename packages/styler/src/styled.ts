@@ -48,6 +48,13 @@ const IS_SERVER = typeof document === 'undefined'
 
 type Tag = string | ComponentType<any>
 
+// `useId` counts positions in the tree, so server and client must return the
+// same shape: the element plus its <style> (server) or an empty slot (client).
+// The element comes first: with an empty slot before it, React would build a
+// Map of the children on every update.
+const withStyle = (el: ReactElement, style: ReactElement | null) =>
+  jsxs(Fragment, { children: [el, style] })
+
 export interface StyledOptions {
   /** Custom prop filter. Return true to forward the prop to the DOM element. */
   shouldForwardProp?: (prop: string) => boolean
@@ -268,8 +275,9 @@ const createStyledComponent = (
     const baselineMainEl = jsx(tag as any, {
       className: cls || undefined,
     })
-    const baselineFragmentEl = cachedStyleEl
-      ? jsxs(Fragment, { children: [cachedStyleEl, baselineMainEl] })
+    // No class = no css, own or inherited: never a <style>, on either side.
+    const baselineFragmentEl = cls
+      ? withStyle(baselineMainEl, cachedStyleEl)
       : baselineMainEl
 
     const StaticStyled = ({ ref, ...rawProps }: Record<string, any>) => {
@@ -289,8 +297,7 @@ const createStyledComponent = (
 
       const mainEl = jsx(finalTag as any, finalProps)
 
-      if (!cachedStyleEl) return mainEl
-      return jsxs(Fragment, { children: [cachedStyleEl, mainEl] })
+      return cls ? withStyle(mainEl, cachedStyleEl) : mainEl
     }
 
     StaticStyled.displayName = `styled(${getDisplayName(tag)})`
@@ -356,7 +363,7 @@ const createStyledComponent = (
         const cssText = normalizeCSS(resolve(strings, values, rawProps))
 
         let className = xs
-        let styleEl: ReactElement | null = null
+        let styleEl: ReactElement | null = xel
         if (cssText.length > 0) {
           // SSR: emit a <style precedence> element. We deliberately do NOT
           // call sheet.insert() — that would push to ssrBuffer and, after
@@ -365,11 +372,13 @@ const createStyledComponent = (
           // dedupes <style precedence> emissions automatically.
           const prepared = sheet.prepare(cssText, boost)
           className = prepared.className + xsp
-          styleEl = jsx('style', {
+          const own = jsx('style', {
             href: prepared.className,
             precedence: 'medium',
             children: prepared.rules,
           })
+          // Folded: the base's <style> first, as in the static path.
+          styleEl = xel ? jsxs(Fragment, { children: [xel, own] }) : own
         }
 
         const finalTag = rawProps.as || tag
@@ -385,12 +394,8 @@ const createStyledComponent = (
         // spread), so this delete is V8's cheap map-transition rollback.
         if (injected && !isDOM) delete finalProps.theme
 
-        const mainEl = jsx(finalTag as any, finalProps)
-
-        if (!styleEl && !xel) return mainEl
-        return jsxs(Fragment, {
-          children: xel ? [xel, styleEl, mainEl] : [styleEl, mainEl],
-        })
+        // Always the pair: css can come and go between renders.
+        return withStyle(jsx(finalTag as any, finalProps), styleEl)
       }
     : // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot-path client render — LRU + useInsertionEffect inlined for perf
       ({ ref, ...rawProps }: Record<string, any>) => {
@@ -456,7 +461,7 @@ const createStyledComponent = (
         // spread), so this delete is V8's cheap map-transition rollback.
         if (injected && !isDOM) delete finalProps.theme
 
-        return jsx(finalTag as any, finalProps)
+        return withStyle(jsx(finalTag as any, finalProps), null)
       }
 
   DynamicStyled.displayName = `styled(${getDisplayName(tag)})`

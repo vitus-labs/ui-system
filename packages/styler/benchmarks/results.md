@@ -18,28 +18,28 @@ The two styler rows are the same code, so their difference (5%) is the noise. st
 
 ## The same page in a browser: `bun run bench:browser`
 
-styler 2.10.1. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice, and the tables have the average. The two runs differ by up to 0.04 ms in Chromium, 0.24 ms in WebKit and 0.18 ms in Firefox.
+styler 2.10.2. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice (four times in Chromium), and the tables have the average. The runs differ by up to 0.06 ms in Chromium and WebKit, and 0.18 ms in Firefox.
 
 | Chromium 159 | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.44 | 0.43 | 0.21 |
-| **styler** | **0.62** | **0.50** | **0.29** |
-| styled-components | 1.13 | 0.71 | 0.51 |
-| Emotion | 1.56 | 1.20 | 1.06 |
+| React, no styles | 0.45 | 0.44 | 0.21 |
+| **styler** | **0.68** | **0.55** | **0.33** |
+| styled-components | 1.22 | 0.74 | 0.54 |
+| Emotion | 1.59 | 1.26 | 1.12 |
 
 | WebKit 27.2 | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.71 | 0.68 | 0.22 |
-| **styler** | **0.87** | **0.72** | **0.32** |
-| styled-components | 1.88 | 0.98 | 0.52 |
-| Emotion | 2.29 | 1.36 | 0.90 |
+| React, no styles | 0.78 | 0.71 | 0.24 |
+| **styler** | **0.98** | **0.83** | **0.39** |
+| styled-components | 2.26 | 1.07 | 0.58 |
+| Emotion | 2.69 | 1.50 | 1.04 |
 
 | Firefox (Playwright build 1572) | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 1.43 | 1.38 | 0.37 |
-| **styler** | **1.67** | **1.57** | **0.53** |
-| styled-components | 2.64 | 1.94 | 0.87 |
-| Emotion | 2.77 | 2.31 | 1.35 |
+| React, no styles | 1.53 | 1.60 | 0.38 |
+| **styler** | **1.94** | **1.87** | **0.61** |
+| styled-components | 3.02 | 2.20 | 0.99 |
+| Emotion | 3.32 | 2.68 | 1.67 |
 
 Layout and paint aren't included. They cost the same for the same CSS.
 

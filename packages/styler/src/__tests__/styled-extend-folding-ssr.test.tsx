@@ -11,6 +11,19 @@ import { styled } from '../styled'
 const doc = (el: any) =>
   renderToString(h('html', null, h('head'), h('body', null, el)))
 
+describe('SSR: style order of nested components', () => {
+  it('inner first, as in the browser: the wrapper wins on equal specificity', () => {
+    const Inner = styled('div')`color: red;`
+    const Plain = (p: any) => h(Inner, p)
+    const Outer = styled(Plain)`color: blue;`
+    const html = doc(h(Outer))
+    expect(html.indexOf('color: red')).toBeGreaterThan(-1)
+    expect(html.indexOf('color: blue')).toBeGreaterThan(
+      html.indexOf('color: red'),
+    )
+  })
+})
+
 describe('SSR: folded styled(StyledComp)', () => {
   it('emits the extension rule after the base rule', () => {
     const Base = styled('div')`color: red;`
