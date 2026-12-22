@@ -13,9 +13,7 @@ export type ObjectValue = Partial<{
   Record<string, unknown>
 
 export type ElementType<T extends Record<string, unknown> = any> =
-  | ComponentType<T>
-  | ForwardRefExoticComponent<T>
-  | HTMLTags
+  ComponentType<T> | ForwardRefExoticComponent<T> | HTMLTags
 
 export type ExtendedProps = {
   index: number

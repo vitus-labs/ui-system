@@ -73,14 +73,11 @@
     "@vitus-labs/core": "workspace:*",
     "@vitus-labs/rocketstyle": "workspace:*",
     "@vitus-labs/styler": "workspace:*",
-    "@vitus-labs/tools-rolldown": "2.8.0",
-    "@vitus-labs/tools-storybook": "2.8.0",
-    "@vitus-labs/tools-typescript": "2.8.0",
+    "@vitus-labs/tools-rolldown": "2.9.1",
+    "@vitus-labs/tools-storybook": "2.9.1",
+    "@vitus-labs/tools-typescript": "2.9.1",
     "@vitus-labs/unistyle": "workspace:*",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "tinybench": "^6.2.5"
-  },
-  "dependencies": {
-    "react-is": "^19.3.1"
   }
 }

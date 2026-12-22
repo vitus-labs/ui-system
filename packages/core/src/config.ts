@@ -58,7 +58,7 @@ export interface CSSEngineConnector {
   useTheme?: () => any
 }
 
-interface PlatformConfig {
+export interface PlatformConfig {
   component: ComponentType | HTMLTags
   textComponent: ComponentType | HTMLTags
   createMediaQueries?: (props: {

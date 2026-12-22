@@ -10,12 +10,12 @@ import { isEmpty, render } from '@vitus-labs/core'
 import {
   Children,
   type FC,
+  Fragment,
   isValidElement,
   memo,
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { isFragment } from 'react-is'
 import type {
   ChildrenProps,
   ElementType,
@@ -29,6 +29,11 @@ import type {
   SimpleValue,
   TObj,
 } from './types'
+
+const isFragment = (
+  node: unknown,
+): node is ReactElement<{ children: ReactNode }> =>
+  isValidElement(node) && node.type === Fragment
 
 const RESERVED_PROPS = [
   'children',
@@ -116,11 +121,7 @@ const renderSpec = (
  * assigning each node a stable key derived from the user's key or position.
  */
 const flattenChildren = (children: ReactNode): ReactNode[] =>
-  Children.toArray(
-    isFragment(children)
-      ? (children as ReactElement<{ children: ReactNode }>).props.children
-      : children,
-  )
+  Children.toArray(isFragment(children) ? children.props.children : children)
 
 type DataKind = 'simple' | 'complex' | null
 

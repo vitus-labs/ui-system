@@ -4,10 +4,6 @@ export default {
     globals: {
       React: 'react',
       ReactDOM: 'react-dom',
-      ReactIs: 'react-is',
-      hoistNonReactStatics: 'hoist-non-react-statics',
-      lodashEs: 'lodash-es',
-      moize: 'moize',
       attrs: '@vitus-labs/attrs',
       coolgrid: '@vitus-labs/coolgrid',
       core: '@vitus-labs/core',

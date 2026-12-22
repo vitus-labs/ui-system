@@ -55,11 +55,8 @@
   "peerDependencies": {
     "react": ">= 19"
   },
-  "dependencies": {
-    "react-is": "^19.3.1"
-  },
   "devDependencies": {
-    "@vitus-labs/tools-rolldown": "2.8.0",
-    "@vitus-labs/tools-typescript": "2.8.0"
+    "@vitus-labs/tools-rolldown": "2.9.1",
+    "@vitus-labs/tools-typescript": "2.9.1"
   }
 }

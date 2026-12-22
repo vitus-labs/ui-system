@@ -1,5 +1,3 @@
-import { isMemo } from 'react-is'
-
 const REACT_STATICS: Record<string, true> = {
   childContextTypes: true,
   contextType: true,
@@ -43,14 +41,12 @@ const MEMO_STATICS: Record<string, true> = {
 
 const TYPE_STATICS: Record<string | symbol, Record<string, true>> = {}
 
-// Symbol.for matches what react-is uses internally
+// The symbols React tags `forwardRef()` / `memo()` results with
 TYPE_STATICS[Symbol.for('react.forward_ref')] = FORWARD_REF_STATICS
 TYPE_STATICS[Symbol.for('react.memo')] = MEMO_STATICS
 
-const getStatics = (component: any): Record<string, true> => {
-  if (isMemo(component)) return MEMO_STATICS
-  return TYPE_STATICS[component.$$typeof] || REACT_STATICS
-}
+const getStatics = (component: any): Record<string, true> =>
+  TYPE_STATICS[component.$$typeof] || REACT_STATICS
 
 const hoistNonReactStatics = <T, S>(
   target: T,

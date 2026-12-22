@@ -70,8 +70,7 @@ export type DimensionCb<T, CT> = (
 ) => DimensionResult<CT, T>
 
 export type DimensionCallbackParam<T, CT> =
-  | DimensionObj<CT, T>
-  | DimensionCb<T, CT>
+  DimensionObj<CT, T> | DimensionCb<T, CT>
 
 export type DimensionReturn<P, A> = P extends TObj ? A & P : A
 
