@@ -1,5 +1,13 @@
 # @vitus-labs/styler
 
+## 2.10.2
+
+### Patch Changes
+
+- [#456](https://github.com/vitus-labs/ui-system/pull/456) [`3c1c71d`](https://github.com/vitus-labs/ui-system/commit/3c1c71ddbba622657ecd703a828d991c31ef5b14) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Two differences between server and browser are gone:
+  - `useId` below a styled component gives the same id on both sides. Before, the server rendered a `<style>` next to the element and the browser didn't, so React reported a hydration mismatch, and labels could lose their fields.
+  - `styled(Component)` wins over the styles inside `Component` on the server too, at equal specificity. Before, the server wrote the wrapper's CSS first, so a page could look different after a client-side navigation.
+
 ## 2.10.1
 
 ### Patch Changes
