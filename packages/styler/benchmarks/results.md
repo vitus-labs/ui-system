@@ -18,7 +18,7 @@ The two styler rows are the same code, so their difference (5%) is the noise. st
 
 ## The same page in a browser: `bun run bench:browser`
 
-styler 2.10.1. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice; the table has the average of the two, and they differ by up to 0.05 ms.
+styler 2.10.1. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice, and the tables have the average. The two runs differ by up to 0.04 ms in Chromium, 0.24 ms in WebKit and 0.18 ms in Firefox.
 
 | Chromium 159 | First mount | Mount again | Update |
 |---|---:|---:|---:|
