@@ -1,5 +1,11 @@
 # @vitus-labs/unistyle
 
+## 2.9.3
+
+### Patch Changes
+
+- [#447](https://github.com/vitus-labs/ui-system/pull/447) [`fe336a9`](https://github.com/vitus-labs/ui-system/commit/fe336a95bb71d8d0bf248b9b0e172322bd471b58) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Faster rendering: the responsive cache key is encoded directly instead of through `JSON.stringify` with a callback per property, the theme is no longer copied on every element render, and `Element` skips two redundant prop copies.
+
 ## 2.9.2
 
 No changes in this release.
