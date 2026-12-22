@@ -118,13 +118,13 @@ const StaggerList = kinetic('ul').preset(fadeUp).stagger({ interval: 50 })
   {items.map(item => <li key={item.id}>{item.name}</li>)}
 </StaggerList>
 ```
-The internal `TransitionGroup` (`.group()` mode) caches per-key `onAfterLeave` callbacks via a ref Map so a single child finishing leaving doesn't churn fresh callback props for siblings.
+`.group()` and `.stagger()` keep their bookkeeping in `useGroup` / `useLeaveTracker` (`kinetic/src/utils.ts`), shared by the web and native renderers. They change refs only in a layout effect: React may discard a render (suspended or interrupted transition), so nothing may be recorded while rendering.
 
 ## Development Commands
 
 ```bash
 bun install                 # Install dependencies
-bun run test                # Run all tests (Vitest, ~2599 tests in ~10s)
+bun run test                # Run all tests (Vitest, ~3200 tests in ~15s)
 bun run lint                # Lint with Biome
 bun run lint -- --fix       # Auto-fix lint issues
 bun run pkgs:build          # Build all packages (rolldown)
@@ -158,6 +158,8 @@ bun run --filter=@vitus-labs/core build
 - `PlatformConfig`: component, textComponent, createMediaQueries
 - Inter-package deps use `workspace:*` protocol
 - Circular dep: elements ↔ rocketstyle (story-only, not structural)
+- Published packages have no third-party runtime dependencies. `react-is` is a dev dependency: `core/render.ts` carries its own list of element types, and `render.types.test.tsx` fails when React or react-is learns a new one
+- `useScrollLock` and `useFocusTrap` exist in both `hooks` and `elements` (Overlay), which don't depend on each other. Their state lives on `globalThis` under `Symbol.for('vitus-labs.…')` so all copies share one counter / stack
 - Overlay's `useOverlay` is split into focused modules: `positionMath.ts` (pure math), `useEscapeKey.ts`, `useHoverListeners.ts`, `useScrollReposition.ts`. Follow the same pattern for new "fat hook" cases.
 - `Element.equalize` uses `ResizeObserver` instead of running layout in `useLayoutEffect` on every prop change.
 
@@ -170,7 +172,8 @@ bun run --filter=@vitus-labs/core build
 
 ## Performance Hot Paths
 
-These were optimized in PR #166 — don't regress:
+These were optimized in PR #166 and later — don't regress:
+- `unistyle/responsive/makeItResponsive.ts`: runs for every element on every render; no rest spreads before the cache hits. `contentKey.ts` encodes themes directly instead of `JSON.stringify` with a replacer
 - `unistyle/units/stripUnit.ts`: regex hoisted to module scope
 - `rocketstyle/utils/theme.ts`: `getTheme()` mutates `finalTheme` directly (merge() does copy-on-write for nested plain objects, so baseTheme stays untouched)
 - `coolgrid/useContext.tsx`: `useGridContext` result memoized

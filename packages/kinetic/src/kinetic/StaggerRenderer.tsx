@@ -47,10 +47,11 @@ const StaggerRenderer = ({
   const effectiveInterval = interval ?? config.interval ?? 50
   const effectiveReverseLeave = reverseLeave ?? config.reverseLeave ?? false
 
-  const track = useLeaveTracker(show)
   const childArray = Children.toArray(children).filter(
     isValidElement,
   ) as ReactElement<any>[]
+  const keyOf = (child: ReactElement, index: number) => child.key ?? index
+  const track = useLeaveTracker(show, childArray.map(keyOf), callbacks)
   const count = childArray.length
 
   const staggeredChildren = childArray.map((child, index) => {
@@ -60,7 +61,7 @@ const StaggerRenderer = ({
 
     return (
       <TransitionItem
-        key={child.key ?? index}
+        key={keyOf(child, index)}
         show={show}
         appear={effectiveAppear}
         timeout={effectiveTimeout + delay}
@@ -79,7 +80,7 @@ const StaggerRenderer = ({
         leaveTo={config.leaveTo}
         onEnter={callbacks.onEnter}
         onAfterEnter={index === count - 1 ? callbacks.onAfterEnter : undefined}
-        {...track(child.key ?? index, callbacks)}
+        {...track(keyOf(child, index))}
       >
         {cloneElement(child, {
           style: {

@@ -25,21 +25,17 @@ const useDebouncedCallback: UseDebouncedCallback = (callback, delay) => {
   const lastArgsRef = useRef<any[] | null>(null)
 
   const cancel = useCallback(() => {
-    if (timerRef.current != null) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
+    if (timerRef.current != null) clearTimeout(timerRef.current)
+    timerRef.current = null
     lastArgsRef.current = null
   }, [])
 
   const flush = useCallback(() => {
-    if (timerRef.current != null && lastArgsRef.current != null) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-      callbackRef.current(...lastArgsRef.current)
-      lastArgsRef.current = null
-    }
-  }, [])
+    const args = lastArgsRef.current
+    // Cleared first: the callback may schedule the next call itself
+    cancel()
+    if (args) callbackRef.current(...args)
+  }, [cancel])
 
   useEffect(() => cancel, [cancel])
 
@@ -47,13 +43,9 @@ const useDebouncedCallback: UseDebouncedCallback = (callback, delay) => {
     (...args: any[]) => {
       lastArgsRef.current = args
       if (timerRef.current != null) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null
-        callbackRef.current(...args)
-        lastArgsRef.current = null
-      }, delay)
+      timerRef.current = setTimeout(flush, delay)
     },
-    [delay],
+    [delay, flush],
   )
 
   return Object.assign(debounced, { cancel, flush }) as any

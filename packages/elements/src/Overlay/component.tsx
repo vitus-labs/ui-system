@@ -6,7 +6,7 @@
  * a dropdown inside another dropdown) via blocked-state propagation.
  */
 import { render } from '@vitus-labs/core'
-import { isValidElement, type ReactNode, useId } from 'react'
+import { isValidElement, type ReactNode, type Ref, useId, useMemo } from 'react'
 import { PKG_NAME } from '~/constants'
 import Portal from '~/Portal'
 import type { Content, VLComponent } from '~/types'
@@ -68,6 +68,52 @@ export type Props = {
   contentRefName?: string
 } & UseOverlayProps
 
+// What the consumer wrote on the trigger / content elements wins over our
+// defaults. `render` clones them, and even an explicit `undefined` would
+// replace their value.
+const getProps = (node: unknown): Record<string, any> =>
+  isValidElement<Record<string, any>>(node) ? node.props : {}
+
+// DOM element children (`<div />`) must not receive component-level props
+// (active/align/alignX/...) — React warns about unknown DOM props and the
+// user's own alignX would be overridden.
+const isDomNode = (node: unknown): boolean =>
+  isValidElement(node) && typeof node.type === 'string'
+
+/** Cloning replaces the element's own `ref`, so call both. */
+const useOwnRef = (own: Ref<HTMLElement> | undefined, ref: Ref<HTMLElement>) =>
+  useMemo(() => {
+    if (!own) return ref
+    const attach = (target: Ref<HTMLElement>, node: HTMLElement | null) => {
+      if (typeof target === 'function') return target(node)
+      if (target) target.current = node
+    }
+    return (node: HTMLElement | null) => {
+      const cleanup = attach(own, node)
+      attach(ref, node)
+      return () => {
+        if (typeof cleanup === 'function') cleanup()
+        else attach(own, null)
+        attach(ref, null)
+      }
+    }
+  }, [own, ref])
+
+// dialog for modal/popover, menu for dropdowns, generic popup otherwise.
+const getPopupRole = (type: Props['type']) => {
+  if (type === 'modal' || type === 'popover') return 'dialog'
+  return type === 'dropdown' ? 'menu' : 'true'
+}
+
+const getContentAria = (type: Props['type'], own: Record<string, any>) => {
+  if (type === 'modal')
+    return {
+      role: own.role ?? 'dialog',
+      'aria-modal': own['aria-modal'] ?? true,
+    }
+  return type === 'tooltip' ? { role: own.role ?? 'tooltip' } : {}
+}
+
 const Component: VLComponent<Props> = ({
   children,
   trigger,
@@ -90,7 +136,12 @@ const Component: VLComponent<Props> = ({
   } = useOverlay(props)
 
   const { openOn, closeOn, type } = props
-  const contentId = useId()
+  const generatedId = useId()
+  const ownTrigger = getProps(trigger)
+  const ownContent = getProps(children)
+  const contentId = ownContent.id ?? generatedId
+  const mergedTriggerRef = useOwnRef(ownTrigger[triggerRefName], triggerRef)
+  const mergedContentRef = useOwnRef(ownContent[contentRefName], contentRef)
 
   // Primitives — useMemo overhead exceeds recomputation cost.
   const passHandlers =
@@ -100,28 +151,19 @@ const Component: VLComponent<Props> = ({
 
   const isTooltip = type === 'tooltip'
 
-  // dialog for modal/popover, menu for dropdowns, generic popup otherwise.
-  const ariaHasPopup =
-    type === 'modal' || type === 'popover'
-      ? ('dialog' as const)
-      : type === 'dropdown'
-        ? ('menu' as const)
-        : ('true' as const)
-
-  // DOM element children (`<div />`) must not receive component-level props
-  // (active/align/alignX/...) — React warns about unknown DOM props and the
-  // user's own alignX would be overridden.
-  const isDomNode = (node: unknown): boolean =>
-    isValidElement(node) && typeof node.type === 'string'
-
   const triggerProps: Record<string, unknown> = {
-    [triggerRefName]: triggerRef,
+    [triggerRefName]: mergedTriggerRef,
   }
   if (isTooltip) {
-    triggerProps['aria-describedby'] = active ? contentId : undefined
+    const describedBy = [
+      ownTrigger['aria-describedby'],
+      active ? contentId : undefined,
+    ].filter(Boolean)
+    triggerProps['aria-describedby'] = describedBy.join(' ') || undefined
   } else {
     triggerProps['aria-expanded'] = active
-    triggerProps['aria-haspopup'] = ariaHasPopup
+    triggerProps['aria-haspopup'] =
+      ownTrigger['aria-haspopup'] ?? getPopupRole(type)
     triggerProps['aria-controls'] = active ? contentId : undefined
   }
   if (!isDomNode(trigger)) {
@@ -140,11 +182,9 @@ const Component: VLComponent<Props> = ({
         active &&
         (() => {
           const contentProps: Record<string, unknown> = {
-            [contentRefName]: contentRef,
+            [contentRefName]: mergedContentRef,
             id: contentId,
-            role:
-              type === 'modal' ? 'dialog' : isTooltip ? 'tooltip' : undefined,
-            'aria-modal': type === 'modal' ? true : undefined,
+            ...getContentAria(type, ownContent),
           }
           if (!isDomNode(children)) {
             contentProps.active = active

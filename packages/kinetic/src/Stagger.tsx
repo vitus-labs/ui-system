@@ -20,10 +20,14 @@ const Stagger = ({
   onAfterLeave,
   ...transitionProps
 }: StaggerProps) => {
-  const track = useLeaveTracker(show)
   const childArray = Children.toArray(children).filter(
     isValidElement,
   ) as ReactElement<any>[]
+  const keyOf = (child: ReactElement, index: number) => child.key ?? index
+  const track = useLeaveTracker(show, childArray.map(keyOf), {
+    onLeave: transitionProps.onLeave,
+    onAfterLeave,
+  })
   const count = childArray.length
 
   return (
@@ -34,17 +38,14 @@ const Stagger = ({
 
         return (
           <Transition
-            key={child.key ?? index}
+            key={keyOf(child, index)}
             show={show}
             appear={appear}
             timeout={timeout + delay}
             delay={delay}
             {...transitionProps}
             onAfterEnter={index === count - 1 ? onAfterEnter : undefined}
-            {...track(child.key ?? index, {
-              onLeave: transitionProps.onLeave,
-              onAfterLeave,
-            })}
+            {...track(keyOf(child, index))}
           >
             {cloneElement(child, {
               style: {

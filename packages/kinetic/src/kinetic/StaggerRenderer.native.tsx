@@ -6,6 +6,7 @@ import {
   type ReactElement,
 } from 'react'
 import type { TransitionCallbacks } from '../types'
+import { useLeaveTracker } from '../utils'
 import TransitionItem from './TransitionItem'
 import type { KineticConfig } from './types'
 
@@ -42,6 +43,8 @@ const StaggerRenderer = ({
   const childArray = Children.toArray(children).filter(
     isValidElement,
   ) as ReactElement<any>[]
+  const keyOf = (child: ReactElement, index: number) => child.key ?? index
+  const track = useLeaveTracker(show, childArray.map(keyOf), callbacks)
   const count = childArray.length
 
   const staggeredChildren = childArray.map((child, index) => {
@@ -51,7 +54,7 @@ const StaggerRenderer = ({
 
     return (
       <TransitionItem
-        key={child.key ?? index}
+        key={keyOf(child, index)}
         show={show}
         appear={effectiveAppear}
         timeout={effectiveTimeout + delay}
@@ -62,11 +65,9 @@ const StaggerRenderer = ({
         leaveStyle={config.leaveStyle}
         leaveToStyle={config.leaveToStyle}
         leaveTransition={config.leaveTransition}
-        onAfterLeave={
-          index === (effectiveReverseLeave ? 0 : count - 1)
-            ? callbacks.onAfterLeave
-            : undefined
-        }
+        onEnter={callbacks.onEnter}
+        onAfterEnter={index === count - 1 ? callbacks.onAfterEnter : undefined}
+        {...track(keyOf(child, index))}
       >
         {child}
       </TransitionItem>

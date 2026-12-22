@@ -42,6 +42,26 @@ const FOCUSABLE_ATTRS = [
   'hidden',
 ]
 
+// Active traps, most recent last. Shared by every copy of this hook
+// (`@vitus-labs/hooks`, Overlay in `@vitus-labs/elements`, duplicate
+// installs): only the topmost trap may handle Tab or move focus, otherwise
+// a nested modal's trap and its parent's fight over it. `prev` is where
+// focus returns when the trap closes.
+type Entry = { prev: HTMLElement | null }
+const stack: Entry[] = ((globalThis as any)[
+  Symbol.for('vitus-labs.focus-traps')
+] ??= [])
+
+const close = (entry: Entry, container: HTMLElement) => {
+  const i = stack.indexOf(entry)
+  stack.splice(i, 1)
+  const above = stack[i]
+  if (!above) entry.prev?.focus?.()
+  // Closed below an open trap: leave focus there, and have that trap return
+  // to our opener instead of into this closed container.
+  else if (container.contains(above.prev)) above.prev = entry.prev
+}
+
 // Only filter `aria-disabled="true"` here — a CSS attribute selector
 // can't reliably exclude that. Visibility (display:none / hidden parents)
 // is left to the consumer because reading `offsetParent` is a layout
@@ -119,7 +139,10 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
     }
 
     // Save current focus and move it into the container.
-    const prevFocus = document.activeElement as HTMLElement | null
+    const entry: Entry = {
+      prev: autoFocus ? (document.activeElement as HTMLElement | null) : null,
+    }
+    stack.push(entry)
     if (autoFocus) {
       if (focusable.length > 0) {
         // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees [0]
@@ -130,7 +153,7 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
     }
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
+      if (e.key !== 'Tab' || stack[stack.length - 1] !== entry) return
 
       // Nothing tabbable inside: swallow Tab entirely so focus can't leave,
       // and pull it back onto the container if it already escaped.
@@ -155,10 +178,7 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
     return () => {
       observer.disconnect()
       document.removeEventListener('keydown', handler)
-      // Restore previous focus on disable (only when we autoFocused in).
-      if (autoFocus && prevFocus && typeof prevFocus.focus === 'function') {
-        prevFocus.focus()
-      }
+      close(entry, container)
     }
   }, [container, enabled, autoFocus])
 }

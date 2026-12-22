@@ -127,6 +127,7 @@ All methods return a new component (immutable). The tag generic flows through, p
 // Behavior config
 .config(opts)             // appear, unmount, timeout (+ mode-specific)
 .on(callbacks)            // onEnter, onAfterEnter, onLeave, onAfterLeave
+                          // stagger: onAfterLeave fires once, after the last child
 
 // Mode switches
 .collapse(opts?)          // Height animation mode

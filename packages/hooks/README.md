@@ -106,6 +106,8 @@ const [value, setValue] = useControllableState({
 })
 ```
 
+Functional updates (`setValue((n) => n + 1)`) start from the latest value. When a controlled parent rejects a change, for example by clamping it, the next update starts from `value` again.
+
 ### Effects
 
 #### useUpdateEffect
@@ -204,6 +206,8 @@ Locks page scroll by setting `overflow: hidden` on `document.body`.
 useScrollLock(isModalOpen)
 ```
 
+Locks are counted together with modal `Overlay`s from `@vitus-labs/elements`, so they can open and close in any order.
+
 #### useKeyboard
 
 Listens for a specific keyboard key.
@@ -220,6 +224,8 @@ Traps Tab/Shift+Tab focus within a container. Essential for modals and dialogs.
 const ref = useRef<HTMLDivElement>(null)
 useFocusTrap(ref, isOpen)
 ```
+
+Traps can be nested, also with modal `Overlay`s from `@vitus-labs/elements`: only the one opened last handles Tab, and focus returns to the opener when the last one closes.
 
 ### Responsive
 

@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactElement } from 'react'
 import Transition from './Transition'
 import type { StaggerProps } from './types'
+import { useLeaveTracker } from './utils'
 
 const Stagger = ({
   show,
@@ -9,12 +10,18 @@ const Stagger = ({
   appear = false,
   timeout,
   children,
+  onAfterEnter,
   onAfterLeave,
   ...transitionProps
 }: StaggerProps) => {
   const childArray = Children.toArray(children).filter(
     isValidElement,
   ) as ReactElement<any>[]
+  const keyOf = (child: ReactElement, index: number) => child.key ?? index
+  const track = useLeaveTracker(show, childArray.map(keyOf), {
+    onLeave: transitionProps.onLeave,
+    onAfterLeave,
+  })
   const count = childArray.length
 
   return (
@@ -25,17 +32,14 @@ const Stagger = ({
 
         return (
           <Transition
-            key={child.key ?? index}
+            key={keyOf(child, index)}
             show={show}
             appear={appear}
             timeout={timeout}
             delay={delay}
             {...transitionProps}
-            onAfterLeave={
-              index === (reverseLeave ? 0 : count - 1)
-                ? onAfterLeave
-                : undefined
-            }
+            onAfterEnter={index === count - 1 ? onAfterEnter : undefined}
+            {...track(keyOf(child, index))}
           >
             {child}
           </Transition>

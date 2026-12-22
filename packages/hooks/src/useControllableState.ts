@@ -1,4 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
+import {
+  useCallback,
+  useInsertionEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 
 type UseControllableStateOptions<T> = {
   value?: T
@@ -29,9 +35,17 @@ const useControllableState: UseControllableState = ({
   const current = isControlled ? value : internal
 
   // Tracks the freshest value so consecutive or stale-closure functional
-  // updates compute from the latest value, not the render-captured one
+  // updates compute from the latest value, not the render-captured one.
+  // Controlled: every set re-renders, so a change the parent rejected (e.g.
+  // clamped) falls back to `value` instead of drifting away from it.
+  // Uncontrolled: only `setValue` changes the state, so nothing to sync.
+  // Synced on commit, before any layout effect: React may discard a render.
+  const [sync, resync] = useReducer((n: number) => n + 1, 0)
   const currentRef = useRef(current)
-  currentRef.current = current
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sync` re-runs it after a rejected change; uncontrolled `current` is left out on purpose
+  useInsertionEffect(() => {
+    currentRef.current = current
+  }, [isControlled, isControlled && value, sync])
 
   const setValue = useCallback(
     (next: any) => {
@@ -40,7 +54,8 @@ const useControllableState: UseControllableState = ({
       currentRef.current = nextValue
       // Route updates through React untouched so functional updates
       // receive the latest state even when batched
-      if (!isControlled) setInternal(next)
+      if (isControlled) resync()
+      else setInternal(next)
       onChangeRef.current?.(nextValue)
     },
     [isControlled],

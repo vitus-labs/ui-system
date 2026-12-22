@@ -5,13 +5,17 @@ type UseAttrsRef = (props: {
   ref?: ForwardedRef<unknown>
 }) => ForwardedRef<unknown>
 
-const assignRef = (
-  target: ForwardedRef<unknown> | undefined,
-  node: unknown,
-) => {
-  if (!target) return
-  if (typeof target === 'function') target(node)
-  else target.current = node
+// Attach one ref and return what detaches it. React 19: a callback ref may
+// return its own cleanup, which then replaces the call with `null`.
+const attach = (target: NonNullable<ForwardedRef<unknown>>, node: unknown) => {
+  if (typeof target === 'function') {
+    const cleanup: unknown = target(node)
+    return typeof cleanup === 'function' ? cleanup : () => target(null)
+  }
+  target.current = node
+  return () => {
+    target.current = null
+  }
 }
 
 /**
@@ -29,16 +33,21 @@ const assignRef = (
  * mount, leaving consumers holding the detached old node after a remount.
  *
  * Deps on the forwarded refs: if a consumer passes a new ref identity,
- * React detaches the old callback (null) and attaches the new one (node),
- * keeping both ref generations correct.
+ * React detaches the old callback and attaches the new one, keeping both ref
+ * generations correct.
  */
-const useAttrsStyleRef: UseAttrsRef = ({ $attrsRef, ref }) =>
-  useCallback(
+const useAttrsStyleRef: UseAttrsRef = ({ $attrsRef, ref }) => {
+  const merged = useCallback(
     (node: unknown) => {
-      assignRef($attrsRef, node)
-      assignRef(ref, node)
+      const cleanups = [$attrsRef, ref].map((r) => r && attach(r, node))
+      return () => {
+        for (const cleanup of cleanups) cleanup?.()
+      }
     },
     [$attrsRef, ref],
   )
+  // Almost always there is just one: React handles it natively
+  return $attrsRef && ref ? merged : ($attrsRef ?? ref ?? null)
+}
 
 export default useAttrsStyleRef
