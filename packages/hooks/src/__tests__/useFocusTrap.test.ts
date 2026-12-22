@@ -17,6 +17,7 @@ describe('useFocusTrap', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     document.body.removeChild(container)
   })
 
@@ -104,6 +105,8 @@ describe('useFocusTrap', () => {
   })
 
   it('does not wrap when Tab pressed at a middle element', () => {
+    // jsdom reports Safari's vendor
+    vi.spyOn(navigator, 'vendor', 'get').mockReturnValue('Google Inc.')
     const ref = { current: container }
     renderHook(() => useFocusTrap(ref))
 

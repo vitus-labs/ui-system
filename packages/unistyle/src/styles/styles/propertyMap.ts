@@ -5,7 +5,8 @@ import type { InnerTheme } from './types'
  * Descriptor types for the data-driven CSS property map.
  *
  * - `simple`           — CSS pass-through (no unit conversion).
- * - `convert`          — Number values are converted via `values()` (px→rem).
+ * - `convert`          — Number values are converted via `values()` (px→rem,
+ *                        or px with `unit: 'px'` — line widths, like `borderWidth`).
  * - `convert_fallback` — Picks first non-null from multiple theme keys, then converts.
  * - `edge`             — Spacing shorthand (margin, padding, inset, border-*) via `edge()`.
  * - `border_radius`    — Border radius shorthand via `borderRadius()`.
@@ -43,7 +44,7 @@ type BorderRadiusKeys = {
 
 export type PropertyDescriptor =
   | { kind: 'simple'; css: string; key: keyof InnerTheme }
-  | { kind: 'convert'; css: string; key: keyof InnerTheme }
+  | { kind: 'convert'; css: string; key: keyof InnerTheme; unit?: 'px' }
   | { kind: 'convert_fallback'; css: string; keys: (keyof InnerTheme)[] }
   | {
       kind: 'edge'
@@ -63,9 +64,20 @@ export type PropertyDescriptor =
  */
 type AuthoredPropertyDescriptor =
   | { kind: 'simple'; css?: string; key: keyof InnerTheme }
-  | { kind: 'convert'; css?: string; key: keyof InnerTheme }
+  | { kind: 'convert'; css?: string; key: keyof InnerTheme; unit?: 'px' }
   | Exclude<PropertyDescriptor, { kind: 'simple' } | { kind: 'convert' }>
 
+const simple = (...keys: (keyof InnerTheme)[]): AuthoredPropertyDescriptor[] =>
+  keys.map((key) => ({ kind: 'simple', key }))
+
+const convert = (
+  unit: 'px' | undefined,
+  ...keys: (keyof InnerTheme)[]
+): AuthoredPropertyDescriptor[] =>
+  keys.map((key) => ({ kind: 'convert', key, unit }))
+
+// Order is cascade order: a shorthand comes before the properties it sets, so
+// the more specific key wins (`font` before `lineHeight`).
 const propertyMap: AuthoredPropertyDescriptor[] = [
   // ─── SPECIAL: fullScreen ──────────────────────────────────────────
   { kind: 'special', id: 'fullScreen' },
@@ -108,11 +120,21 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
     keys: ['maxHeight', 'maxSize'],
   },
   { kind: 'convert', key: 'gap' },
+  { kind: 'convert', key: 'gridGap' },
   { kind: 'simple', key: 'aspectRatio' },
   { kind: 'simple', key: 'contain' },
+  ...convert(
+    undefined,
+    'containIntrinsicSize',
+    'containIntrinsicWidth',
+    'containIntrinsicHeight',
+    'containIntrinsicInlineSize',
+    'containIntrinsicBlockSize',
+  ),
+  ...simple('fieldSizing', 'interpolateSize', 'zoom'),
+  { kind: 'simple', key: 'container' },
   { kind: 'simple', key: 'containerType' },
   { kind: 'simple', key: 'containerName' },
-  { kind: 'simple', key: 'container' },
   { kind: 'convert', key: 'inlineSize' },
   { kind: 'convert', key: 'blockSize' },
   { kind: 'convert', key: 'minInlineSize' },
@@ -161,6 +183,7 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'convert', key: 'paddingBlock' },
   { kind: 'convert', key: 'paddingBlockStart' },
   { kind: 'convert', key: 'paddingBlockEnd' },
+  ...simple('marginTrim'),
 
   // Logical inset
   { kind: 'convert', key: 'insetInline' },
@@ -171,22 +194,22 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'convert', key: 'insetBlockEnd' },
 
   // ─── FLEX ─────────────────────────────────────────────────────────
+  { kind: 'simple', key: 'placeItems' },
+  { kind: 'simple', key: 'placeContent' },
+  { kind: 'simple', key: 'placeSelf' },
   { kind: 'simple', key: 'alignContent' },
   { kind: 'simple', key: 'alignItems' },
   { kind: 'simple', key: 'alignSelf' },
   { kind: 'simple', key: 'flex' },
   { kind: 'convert', key: 'flexBasis' },
-  { kind: 'simple', key: 'flexDirection' },
   { kind: 'simple', key: 'flexFlow' },
+  { kind: 'simple', key: 'flexDirection' },
   { kind: 'simple', key: 'flexGrow' },
   { kind: 'simple', key: 'flexShrink' },
   { kind: 'simple', key: 'flexWrap' },
   { kind: 'simple', key: 'justifyContent' },
   { kind: 'simple', key: 'justifyItems' },
   { kind: 'simple', key: 'justifySelf' },
-  { kind: 'simple', key: 'placeItems' },
-  { kind: 'simple', key: 'placeContent' },
-  { kind: 'simple', key: 'placeSelf' },
   { kind: 'convert', key: 'rowGap' },
   { kind: 'convert', key: 'columnGap' },
 
@@ -200,7 +223,6 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'gridColumnEnd' },
   { kind: 'convert', key: 'gridColumnGap' },
   { kind: 'simple', key: 'gridColumnStart' },
-  { kind: 'convert', key: 'gridGap' },
   { kind: 'simple', key: 'gridRow' },
   { kind: 'simple', key: 'gridRowStart' },
   { kind: 'simple', key: 'gridRowEnd' },
@@ -219,8 +241,8 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'verticalAlign' },
 
   // ─── FONT & TEXT ──────────────────────────────────────────────────
-  { kind: 'simple', key: 'lineHeight' },
   { kind: 'simple', key: 'font' },
+  { kind: 'simple', key: 'lineHeight' },
   { kind: 'simple', key: 'fontFamily' },
   { kind: 'convert', key: 'fontSize' },
   { kind: 'simple', key: 'fontSizeAdjust' },
@@ -232,6 +254,19 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'fontFeatureSettings' },
   { kind: 'simple', key: 'fontVariationSettings' },
   { kind: 'simple', key: 'fontOpticalSizing' },
+  ...simple(
+    'fontPalette',
+    'fontSynthesis',
+    'fontSynthesisWeight',
+    'fontSynthesisStyle',
+    'fontSynthesisSmallCaps',
+    'fontVariantAlternates',
+    'fontVariantCaps',
+    'fontVariantEastAsian',
+    'fontVariantLigatures',
+    'fontVariantNumeric',
+    'fontVariantPosition',
+  ),
   { kind: 'simple', key: 'textAlign' },
   { kind: 'simple', key: 'textAlignLast' },
   { kind: 'simple', key: 'textTransform' },
@@ -240,10 +275,16 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'textDecorationLine' },
   { kind: 'simple', key: 'textDecorationStyle' },
   { kind: 'convert', key: 'textDecorationThickness' },
+  ...simple(
+    'textDecorationSkipInk',
+    'textDecorationInset',
+    'textUnderlinePosition',
+  ),
   { kind: 'convert', key: 'textUnderlineOffset' },
   { kind: 'simple', key: 'textEmphasis' },
   { kind: 'simple', key: 'textEmphasisColor' },
   { kind: 'simple', key: 'textEmphasisStyle' },
+  ...simple('textEmphasisPosition'),
   { kind: 'convert', key: 'letterSpacing' },
   { kind: 'convert', key: 'wordSpacing' },
   { kind: 'convert', key: 'textIndent' },
@@ -253,11 +294,31 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'textWrap' },
   { kind: 'simple', key: 'textRendering' },
   { kind: 'simple', key: 'whiteSpace' },
+  ...simple(
+    'whiteSpaceCollapse',
+    'textWrapMode',
+    'textWrapStyle',
+    'textBox',
+    'textBoxTrim',
+    'textBoxEdge',
+    'textAutospace',
+    'textOrientation',
+    'textCombineUpright',
+    'lineBreak',
+    'unicodeBidi',
+    'rubyAlign',
+    'rubyOverhang',
+    'rubyPosition',
+    'mathDepth',
+    'mathShift',
+    'mathStyle',
+  ),
   { kind: 'simple', key: 'wordBreak' },
   { kind: 'simple', key: 'wordWrap' },
   { kind: 'simple', key: 'writingMode' },
   { kind: 'simple', key: 'direction' },
   { kind: 'simple', key: 'hyphens' },
+  ...simple('hyphenateCharacter', 'hyphenateLimitChars'),
 
   // ─── LIST ─────────────────────────────────────────────────────────
   { kind: 'simple', key: 'listStyle' },
@@ -274,6 +335,7 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'backgroundClip' },
   { kind: 'simple', key: 'backgroundOrigin' },
   { kind: 'simple', key: 'backgroundPosition' },
+  ...convert(undefined, 'backgroundPositionX', 'backgroundPositionY'),
   { kind: 'simple', key: 'backgroundRepeat' },
   { kind: 'simple', key: 'backgroundSize' },
 
@@ -336,6 +398,55 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
       right: 'borderColorRight',
     },
   },
+  // The CSS names of single sides and corners (`borderTopWidth` next to
+  // `borderWidthTop`)
+  ...convert(
+    'px',
+    'borderTopWidth',
+    'borderRightWidth',
+    'borderBottomWidth',
+    'borderLeftWidth',
+  ),
+  ...simple(
+    'borderTopStyle',
+    'borderRightStyle',
+    'borderBottomStyle',
+    'borderLeftStyle',
+    'borderTopColor',
+    'borderRightColor',
+    'borderBottomColor',
+    'borderLeftColor',
+  ),
+  ...convert(
+    undefined,
+    'borderTopLeftRadius',
+    'borderTopRightRadius',
+    'borderBottomRightRadius',
+    'borderBottomLeftRadius',
+    'borderStartStartRadius',
+    'borderStartEndRadius',
+    'borderEndStartRadius',
+    'borderEndEndRadius',
+  ),
+  ...simple(
+    'cornerShape',
+    'cornerTopShape',
+    'cornerRightShape',
+    'cornerBottomShape',
+    'cornerLeftShape',
+    'cornerBlockStartShape',
+    'cornerBlockEndShape',
+    'cornerInlineStartShape',
+    'cornerInlineEndShape',
+    'cornerTopLeftShape',
+    'cornerTopRightShape',
+    'cornerBottomRightShape',
+    'cornerBottomLeftShape',
+    'cornerStartStartShape',
+    'cornerStartEndShape',
+    'cornerEndStartShape',
+    'cornerEndEndShape',
+  ),
   { kind: 'simple', key: 'borderImage' },
   { kind: 'simple', key: 'borderImageOutset' },
   { kind: 'simple', key: 'borderImageRepeat' },
@@ -352,6 +463,29 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'borderInlineEnd' },
   { kind: 'simple', key: 'borderBlockStart' },
   { kind: 'simple', key: 'borderBlockEnd' },
+  ...convert(
+    'px',
+    'borderInlineWidth',
+    'borderInlineStartWidth',
+    'borderInlineEndWidth',
+    'borderBlockWidth',
+    'borderBlockStartWidth',
+    'borderBlockEndWidth',
+  ),
+  ...simple(
+    'borderInlineStyle',
+    'borderInlineStartStyle',
+    'borderInlineEndStyle',
+    'borderBlockStyle',
+    'borderBlockStartStyle',
+    'borderBlockEndStyle',
+    'borderInlineColor',
+    'borderInlineStartColor',
+    'borderInlineEndColor',
+    'borderBlockColor',
+    'borderBlockStartColor',
+    'borderBlockEndColor',
+  ),
 
   // ─── VISUAL EFFECTS ───────────────────────────────────────────────
   { kind: 'simple', key: 'backfaceVisibility' },
@@ -377,11 +511,27 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'animationDirection' },
   { kind: 'simple', key: 'animationFillMode' },
   { kind: 'simple', key: 'animationPlayState' },
+  ...simple(
+    'animationComposition',
+    'animationTimeline',
+    'animationRange',
+    'animationRangeStart',
+    'animationRangeEnd',
+    'scrollTimeline',
+    'scrollTimelineName',
+    'scrollTimelineAxis',
+    'viewTimeline',
+    'viewTimelineName',
+    'viewTimelineAxis',
+  ),
+  ...convert(undefined, 'viewTimelineInset'),
+  ...simple('timelineScope'),
   { kind: 'simple', key: 'transition' },
   { kind: 'simple', key: 'transitionDelay' },
   { kind: 'simple', key: 'transitionDuration' },
   { kind: 'simple', key: 'transitionProperty' },
   { kind: 'simple', key: 'transitionTimingFunction' },
+  ...simple('transitionBehavior', 'viewTransitionName', 'viewTransitionClass'),
 
   // ─── TRANSFORM ────────────────────────────────────────────────────
   { kind: 'simple', key: 'transform' },
@@ -391,6 +541,9 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'rotate' },
   { kind: 'simple', key: 'scale' },
   { kind: 'simple', key: 'willChange' },
+  ...simple('transformBox', 'offset', 'offsetPath'),
+  ...convert(undefined, 'offsetDistance'),
+  ...simple('offsetRotate', 'offsetAnchor', 'offsetPosition'),
 
   // ─── SCROLL ───────────────────────────────────────────────────────
   { kind: 'simple', key: 'scrollBehavior' },
@@ -399,9 +552,37 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'scrollSnapStop' },
   { kind: 'convert', key: 'scrollMargin' },
   { kind: 'convert', key: 'scrollPadding' },
+  ...convert(
+    undefined,
+    'scrollMarginTop',
+    'scrollMarginRight',
+    'scrollMarginBottom',
+    'scrollMarginLeft',
+    'scrollMarginInline',
+    'scrollMarginInlineStart',
+    'scrollMarginInlineEnd',
+    'scrollMarginBlock',
+    'scrollMarginBlockStart',
+    'scrollMarginBlockEnd',
+    'scrollPaddingTop',
+    'scrollPaddingRight',
+    'scrollPaddingBottom',
+    'scrollPaddingLeft',
+    'scrollPaddingInline',
+    'scrollPaddingInlineStart',
+    'scrollPaddingInlineEnd',
+    'scrollPaddingBlock',
+    'scrollPaddingBlockStart',
+    'scrollPaddingBlockEnd',
+  ),
   { kind: 'simple', key: 'overscrollBehavior' },
   { kind: 'simple', key: 'overscrollBehaviorX' },
   { kind: 'simple', key: 'overscrollBehaviorY' },
+  ...simple(
+    'overscrollBehaviorInline',
+    'overscrollBehaviorBlock',
+    'overflowAnchor',
+  ),
 
   // ─── INTERACTION ──────────────────────────────────────────────────
   { kind: 'simple', key: 'cursor' },
@@ -424,12 +605,14 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'contentVisibility' },
   { kind: 'simple', key: 'counterIncrement' },
   { kind: 'simple', key: 'counterReset' },
+  ...simple('counterSet'),
   { kind: 'simple', key: 'emptyCells' },
   { kind: 'simple', key: 'zIndex' },
   { kind: 'simple', key: 'overflow' },
   { kind: 'simple', key: 'overflowWrap' },
   { kind: 'simple', key: 'overflowX' },
   { kind: 'simple', key: 'overflowY' },
+  ...simple('overflowInline', 'overflowBlock'),
   { kind: 'convert', key: 'perspective' },
   { kind: 'simple', key: 'perspectiveOrigin' },
   { kind: 'simple', key: 'quotes' },
@@ -438,12 +621,15 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'visibility' },
   { kind: 'simple', key: 'appearance' },
   { kind: 'simple', key: 'imageRendering' },
+  ...simple('imageOrientation', 'objectViewBox', 'dynamicRangeLimit'),
 
   // Masks
+  { kind: 'simple', key: 'mask' },
   { kind: 'simple', key: 'maskImage' },
   { kind: 'simple', key: 'maskSize' },
   { kind: 'simple', key: 'maskPosition' },
   { kind: 'simple', key: 'maskRepeat' },
+  ...simple('maskOrigin', 'maskClip', 'maskComposite', 'maskMode', 'maskType'),
 
   // Shapes
   { kind: 'simple', key: 'shapeOutside' },
@@ -451,10 +637,12 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'shapeImageThreshold' },
 
   // Columns
+  { kind: 'simple', key: 'columns' },
   { kind: 'simple', key: 'columnCount' },
   { kind: 'convert', key: 'columnWidth' },
   { kind: 'simple', key: 'columnRule' },
-  { kind: 'simple', key: 'columns' },
+  ...convert('px', 'columnRuleWidth'),
+  ...simple('columnRuleStyle', 'columnRuleColor', 'columnFill', 'columnSpan'),
 
   // Fragmentation
   { kind: 'simple', key: 'breakBefore' },
@@ -463,6 +651,52 @@ const propertyMap: AuthoredPropertyDescriptor[] = [
   { kind: 'simple', key: 'orphans' },
   { kind: 'simple', key: 'widows' },
   { kind: 'simple', key: 'printColorAdjust' },
+  ...simple('page'),
+
+  // Anchor positioning
+  ...simple(
+    'anchorName',
+    'anchorScope',
+    'positionAnchor',
+    'positionArea',
+    'positionTry',
+    'positionTryOrder',
+    'positionTryFallbacks',
+    'positionVisibility',
+  ),
+
+  // SVG (unitless numbers are valid for the stroke lengths, not for geometry)
+  ...simple(
+    'fill',
+    'fillOpacity',
+    'fillRule',
+    'stroke',
+    'strokeWidth',
+    'strokeOpacity',
+    'strokeDasharray',
+    'strokeDashoffset',
+    'strokeLinecap',
+    'strokeLinejoin',
+    'strokeMiterlimit',
+    'paintOrder',
+    'vectorEffect',
+    'clipRule',
+    'shapeRendering',
+    'stopColor',
+    'stopOpacity',
+    'floodColor',
+    'floodOpacity',
+    'lightingColor',
+    'colorInterpolationFilters',
+    'marker',
+    'markerStart',
+    'markerMid',
+    'markerEnd',
+    'textAnchor',
+    'dominantBaseline',
+    'alignmentBaseline',
+  ),
+  ...convert(undefined, 'baselineShift', 'x', 'y', 'r', 'cx', 'cy', 'rx', 'ry'),
 
   // ─── CUSTOM ATTRIBUTES ────────────────────────────────────────────
   { kind: 'special', id: 'hideEmpty' },

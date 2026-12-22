@@ -157,6 +157,9 @@ export const clearNormCache = () => {
   normHotValB = ''
 }
 
+// The output ends in `--x: {` — the value of a custom property, not a rule.
+const CUSTOM_BLOCK = /(?:^|[;{}]) ?--[^;{}]*{$/
+
 // The scanner lives in its own function so `normalizeCSS` itself stays
 // SMALL: V8 only inlines callees under a bytecode-size budget, and the
 // per-render call sites (DynamicStyled) hit the hot-cache path at the top —
@@ -171,6 +174,7 @@ const scanNormalize = (css: string): string => {
   let last = 0 // charCode of last char written to output (0 = nothing yet)
   let quote = 0 // 0 = not in string; else the opening quote's charCode
   let inUrl = false // inside an unquoted url(...) — preserve verbatim
+  let block = 0 // depth inside a custom property's `{…}` value
 
   for (let i = 0; i < len; i++) {
     const c = css.charCodeAt(i)
@@ -257,6 +261,12 @@ const scanNormalize = (css: string): string => {
 
     if (c === 34 /* " */ || c === 39 /* ' */) {
       quote = c
+    } else if (c === 123 /* { */) {
+      if (block > 0 || CUSTOM_BLOCK.test(out)) block++
+    } else if (c === 125 /* } */) {
+      // `--x: {…};` is a declaration: without its `;` the next one becomes
+      // part of the value, so this `}` must not count as the end of a rule.
+      if (block > 0 && --block === 0) last = 1
     } else if (c === 40 /* ( */) {
       // Entering url( ? — check the 3 chars before '(' case-insensitively,
       // and require a non-ident char (or start) before them so `curl(`

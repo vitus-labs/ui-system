@@ -88,6 +88,10 @@ describe('focus trap', () => {
   }
 
   it('only the topmost (nested) modal trap handles Tab', () => {
+    // jsdom reports Safari's vendor, where the trap moves focus itself
+    const vendor = vi
+      .spyOn(navigator, 'vendor', 'get')
+      .mockReturnValue('Google Inc.')
     openNested()
     expect(document.activeElement).toBe(screen.getByTestId('i1'))
 
@@ -99,6 +103,11 @@ describe('focus trap', () => {
     // focus back to its first control).
     expect(ev.defaultPrevented).toBe(false)
     expect(document.activeElement).toBe(screen.getByTestId('i2'))
+    vendor.mockRestore()
+
+    // Safari's own Tab skips buttons and would leave the dialog.
+    expect(pressTab(screen.getByTestId('i2')).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(screen.getByTestId('i3'))
 
     // Wrap still works inside the inner trap.
     act(() => {

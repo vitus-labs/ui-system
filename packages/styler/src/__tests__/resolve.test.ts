@@ -267,6 +267,29 @@ describe('normalizeCSS', () => {
     })
   })
 
+  describe('custom properties holding a {} block', () => {
+    it.each([
+      ['--j: {"a": 1}; color: blue;', '--j: {"a": 1}; color: blue;'],
+      [
+        '--j:{"a":{"b":1},"c":"}"};color:blue;',
+        '--j:{"a":{"b":1},"c":"}"};color:blue;',
+      ],
+      [
+        'color: red; --m: { top: 0; left: 0; };; width: 1px;',
+        'color: red; --m: { top: 0; left: 0; }; width: 1px;',
+      ],
+      ['.a { --j: {}; color: blue; };', '.a { --j: {}; color: blue; }'],
+    ])('keeps the semicolon that ends %s', (css, expected) => {
+      expect(normalizeCSS(css)).toBe(expected)
+    })
+
+    it('still drops the redundant semicolon after a nested rule', () => {
+      expect(normalizeCSS('.a { color: red; }; .b { top: 0; };')).toBe(
+        '.a { color: red; } .b { top: 0; }',
+      )
+    })
+  })
+
   describe('whitespace and semicolons', () => {
     it('collapses whitespace', () => {
       const result = normalizeCSS('  color:  red;   font-size:  1rem;  ')
