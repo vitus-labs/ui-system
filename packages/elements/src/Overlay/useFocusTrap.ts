@@ -51,6 +51,26 @@ const isTabbable = (el: HTMLElement, container: HTMLElement): boolean => {
   return !excluded || !container.contains(excluded)
 }
 
+const focusInto = (container: HTMLElement, first?: HTMLElement) => {
+  if (!first && container.tabIndex < 0) container.tabIndex = -1
+  const target = first ?? container
+  target.focus()
+}
+
+// Where Tab must move focus to, or `undefined` to let the browser move it.
+const getWrapTarget = (
+  focusable: HTMLElement[],
+  container: HTMLElement,
+  backward: boolean,
+): HTMLElement | undefined => {
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+  if (active && !container.contains(active)) return first
+  if (active === (backward ? first : last)) return backward ? last : first
+  return undefined
+}
+
 const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
   const autoFocus = options?.autoFocus !== false
 
@@ -85,19 +105,10 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
     }
     stack.push(entry)
 
-    if (autoFocus) {
-      if (focusable.length > 0) {
-        // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees [0]
-        focusable[0]!.focus()
-      } else {
-        if (container.tabIndex < 0) container.tabIndex = -1
-        container.focus()
-      }
-    }
+    if (autoFocus) focusInto(container, focusable[0])
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
-      if (stack[stack.length - 1] !== entry) return
+      if (e.key !== 'Tab' || stack[stack.length - 1] !== entry) return
 
       // Nothing tabbable inside — keep focus on the container instead of
       // letting Tab escape the modal.
@@ -106,24 +117,10 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
         return
       }
 
-      // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees first/last
-      const first = focusable[0]!
-      // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees first/last
-      const last = focusable[focusable.length - 1]!
-      const active = document.activeElement
-
-      if (active && !container.contains(active)) {
+      const target = getWrapTarget(focusable, container, e.shiftKey)
+      if (target) {
         e.preventDefault()
-        first.focus()
-        return
-      }
-
-      if (e.shiftKey && active === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault()
-        first.focus()
+        target.focus()
       }
     }
 
