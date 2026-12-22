@@ -1,5 +1,14 @@
 # @vitus-labs/coolgrid
 
+## 2.10.1
+
+### Patch Changes
+
+- [#453](https://github.com/vitus-labs/ui-system/pull/453) [`85b20fa`](https://github.com/vitus-labs/ui-system/commit/85b20fa7c3504947bc9fd2673e3398d585844128) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Types that were stricter than the code, or not strict enough:
+  - **styler**: `${({ theme }) => theme.colors.primary}` type-checks in strict mode. `theme` was typed as possibly undefined, although interpolations always get one (`{}` without a provider). `styled.div` is no longer possibly undefined with `noUncheckedIndexedAccess`, and tag names autocomplete.
+  - **rocketstyle**: custom `dimensions` work without `as const`. Before, every prop of such a component, `children` included, had to be the name of a dimension value. Props of dimensions with `multi: true` accept a list as well as a single value; the list was rejected.
+  - **elements, coolgrid**: responsive arrays accept `null` for "same as the breakpoint before", e.g. `gap={[12, null, 24]}`. It already worked at runtime.
+
 ## 2.10.0
 
 No changes in this release.

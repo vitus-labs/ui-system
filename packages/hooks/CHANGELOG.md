@@ -1,5 +1,9 @@
 # @vitus-labs/hooks
 
+## 2.10.1
+
+No changes in this release.
+
 ## 2.10.0
 
 ### Patch Changes
