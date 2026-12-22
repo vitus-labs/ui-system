@@ -1,5 +1,9 @@
 # @vitus-labs/connector-native
 
+## 2.10.0
+
+No changes in this release.
+
 ## 2.9.3
 
 No changes in this release.

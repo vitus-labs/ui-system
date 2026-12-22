@@ -1,5 +1,11 @@
 # @vitus-labs/rocketstyle
 
+## 2.10.0
+
+### Patch Changes
+
+- [#451](https://github.com/vitus-labs/ui-system/pull/451) [`6a9c1ce`](https://github.com/vitus-labs/ui-system/commit/6a9c1cea707b03ce74e1837f09f2bafc47aef1e4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - `$rocketstyle` in `.styles()` has the resolved type for values made with `mode()`: the value itself, not the function.
+
 ## 2.9.3
 
 ### Patch Changes

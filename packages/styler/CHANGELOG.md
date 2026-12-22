@@ -1,5 +1,11 @@
 # @vitus-labs/styler
 
+## 2.10.0
+
+### Patch Changes
+
+- [#451](https://github.com/vitus-labs/ui-system/pull/451) [`6a9c1ce`](https://github.com/vitus-labs/ui-system/commit/6a9c1cea707b03ce74e1837f09f2bafc47aef1e4) Thanks [@vitbokisch](https://github.com/vitbokisch)! - A custom property can hold a `{…}` block (`--config: { a: b };`). Before, the semicolon after it was removed and the next declaration was lost.
+
 ## 2.9.3
 
 ### Patch Changes
