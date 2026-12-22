@@ -48,4 +48,4 @@ Everything each library exports, bundled by Bun, minified and gzipped, productio
 
 ## Corrections
 
-Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler is 3.5× faster than styled-components.
+Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler takes 0.49 ms and styled-components 1.69 ms, which is 3.4× as long.
