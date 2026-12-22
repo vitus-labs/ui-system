@@ -29,7 +29,7 @@ Transforms property-centric theme objects into breakpoint-centric CSS with media
 - **px-to-rem conversion** — configurable rootSize, zero-effort unit handling
 - **Breakpoint deduplication** — identical breakpoints are collapsed, no redundant CSS
 - **Three input formats** — scalar, mobile-first array, or breakpoint object per property
-- **Data-driven styles** — 250+ CSS properties processed from a theme object
+- **Data-driven styles** — 460+ CSS properties processed from a theme object, every standard one included
 - **Alignment helpers** — flex alignment constants for X and Y axes
 
 ## Installation
@@ -111,7 +111,14 @@ import { styles } from '@vitus-labs/unistyle'
 // styles({ theme, css, rootSize }) => css``
 ```
 
-Supports shorthand properties (`margin`, `padding`, `borderRadius`) with automatic expansion, and converts numeric values to rem units.
+Supports shorthand properties (`margin`, `padding`, `borderRadius`) with automatic expansion, and converts numeric values to rem units. A longhand always wins over its shorthand, whatever the order of the keys.
+
+`backgroundImage` takes a URL or any CSS image:
+
+```ts
+{ backgroundImage: '/hero.jpg' }                       // url(/hero.jpg)
+{ backgroundImage: 'linear-gradient(red, blue)' }      // as is
+```
 
 ### Unit Conversion
 

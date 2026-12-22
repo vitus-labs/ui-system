@@ -47,7 +47,7 @@ export type FadeOptions = {
   duration?: number
   /** Leave duration in ms. Default: 200. */
   leaveDuration?: number
-  /** Enter easing. Default: 'ease-out'. */
+  /** Enter easing. Default: a soft landing, `ease-out` for opacity. */
   easing?: string
   /** Leave easing. Default: 'ease-in'. */
   leaveEasing?: string
@@ -62,7 +62,7 @@ export type SlideOptions = {
   duration?: number
   /** Leave duration in ms. Default: 200. */
   leaveDuration?: number
-  /** Enter easing. Default: 'ease-out'. */
+  /** Enter easing. Default: a soft landing, `ease-out` for opacity. */
   easing?: string
   /** Leave easing. Default: 'ease-in'. */
   leaveEasing?: string
@@ -75,7 +75,7 @@ export type ScaleOptions = {
   duration?: number
   /** Leave duration in ms. Default: 200. */
   leaveDuration?: number
-  /** Enter easing. Default: 'ease-out'. */
+  /** Enter easing. Default: a soft landing, `ease-out` for opacity. */
   easing?: string
   /** Leave easing. Default: 'ease-in'. */
   leaveEasing?: string
@@ -88,7 +88,7 @@ export type RotateOptions = {
   duration?: number
   /** Leave duration in ms. Default: 200. */
   leaveDuration?: number
-  /** Enter easing. Default: 'ease-out'. */
+  /** Enter easing. Default: a soft landing, `ease-out` for opacity. */
   easing?: string
   /** Leave easing. Default: 'ease-in'. */
   leaveEasing?: string
@@ -103,8 +103,15 @@ export type BlurOptions = {
   duration?: number
   /** Leave duration in ms. Default: 200. */
   leaveDuration?: number
-  /** Enter easing. Default: 'ease-out'. */
+  /** Enter easing. Default: a soft landing, `ease-out` for opacity. */
   easing?: string
   /** Leave easing. Default: 'ease-in'. */
   leaveEasing?: string
+}
+
+export type SpringOptions = {
+  /** Time of one swing in ms, how fast the spring feels. Default: 350. */
+  duration?: number
+  /** From 0 (no overshoot) to 0.9 (very bouncy). Default: 0.3. */
+  bounce?: number
 }

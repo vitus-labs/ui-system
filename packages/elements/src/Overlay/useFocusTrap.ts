@@ -57,18 +57,57 @@ const focusInto = (container: HTMLElement, first?: HTMLElement) => {
   target.focus()
 }
 
-// Where Tab must move focus to, or `undefined` to let the browser move it.
-const getWrapTarget = (
-  focusable: HTMLElement[],
-  container: HTMLElement,
-  backward: boolean,
-): HTMLElement | undefined => {
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
+// Keep in sync with `moveFocus` in `@vitus-labs/hooks` (not a dependency).
+
+// Safari's Tab skips buttons, links and checkboxes unless the user turned on
+// "Press Tab to highlight each item", so its own move can leave the container.
+const isSafari = () => navigator.vendor.startsWith('Apple')
+
+// Tab moves between the parts of these before it leaves them.
+const HAS_INNER_STOPS =
+  'video,audio,input[type^="date"],input[type="time"],input[type="month"],input[type="week"]'
+
+// Tab enters a radio group at its checked radio.
+const isPassedOver = (el: HTMLElement, focusable: HTMLElement[]) => {
+  const { type, name, checked } = el as HTMLInputElement
+  return (
+    type === 'radio' &&
+    !checked &&
+    focusable.some((other) => {
+      const o = other as HTMLInputElement
+      return o.type === 'radio' && o.name === name && o.checked
+    })
+  )
+}
+
+/**
+ * Moves focus to the next trapped element, wrapping around. Returns `false`
+ * to let the browser move it (between two trapped elements). Elements that
+ * don't take focus (hidden with CSS) are passed over.
+ */
+const moveFocus = (focusable: HTMLElement[], backward: boolean): boolean => {
+  const count = focusable.length
   const active = document.activeElement
-  if (active && !container.contains(active)) return first
-  if (active === (backward ? first : last)) return backward ? last : first
-  return undefined
+  const index = focusable.indexOf(active as HTMLElement)
+  const atEdge = index === (backward ? 0 : count - 1)
+  // `-1`: focus escaped (e.g. a click outside), or sits on the container or a
+  // non-tabbable descendant. Native Tab could leave the container from there.
+  if (
+    index !== -1 &&
+    !atEdge &&
+    (!isSafari() || active?.matches(HAS_INNER_STOPS))
+  )
+    return false
+
+  const step = backward ? -1 : 1
+  const from = index === -1 && backward ? 0 : index
+  for (let i = 1; i <= count; i++) {
+    const el = focusable[(from + step * i + count) % count] as HTMLElement
+    if (isPassedOver(el, focusable)) continue
+    el.focus()
+    if ((el.getRootNode() as Document).activeElement === el) break
+  }
+  return true
 }
 
 const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
@@ -117,11 +156,7 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
         return
       }
 
-      const target = getWrapTarget(focusable, container, e.shiftKey)
-      if (target) {
-        e.preventDefault()
-        target.focus()
-      }
+      if (moveFocus(focusable, e.shiftKey)) e.preventDefault()
     }
 
     document.addEventListener('keydown', handler)

@@ -16,23 +16,23 @@
 
 # @vitus-labs/kinetic
 
-CSS-first animation library for React. Enter/exit transitions, staggered animations, height collapse, and list reconciliation — all in ~4.2KB min+gzip.
+CSS-first animation library for React. Enter/exit transitions, staggered animations, height collapse, and lists that slide into place — all in ~4.9KB min+gzip.
 
 [![npm](https://img.shields.io/npm/v/@vitus-labs/kinetic)](https://www.npmjs.com/package/@vitus-labs/kinetic)
-[![gzip size](https://img.shields.io/badge/gzip-4.2KB-brightgreen)](https://bundlephobia.com/package/@vitus-labs/kinetic)
+[![gzip size](https://img.shields.io/badge/gzip-4.9KB-brightgreen)](https://bundlephobia.com/package/@vitus-labs/kinetic)
 [![license](https://img.shields.io/npm/l/@vitus-labs/kinetic)](./LICENSE)
 
 ## Why Kinetic?
 
 Most React animation libraries run their own JavaScript animation loop on the main thread. Kinetic takes a different approach: it delegates all interpolation to the browser's CSS transition engine (compositor thread for `transform`/`opacity`), and only handles orchestration — mount/unmount lifecycle, stagger timing, height measurement, and list diffing.
 
-The result: GPU-composited 60/120 FPS animations with a ~4.2KB (min+gzip) footprint.
+The result: GPU-composited 60/120 FPS animations with a ~4.9KB (min+gzip) footprint.
 
 ### How It Compares
 
 | Library | Gzipped | Engine | Enter/Exit | Stagger | List Recon. | Collapse | Reduced Motion |
 | ------- | ------- | ------ | ---------- | ------- | ----------- | -------- | -------------- |
-| **@vitus-labs/kinetic** | **4.2 KB** | CSS transitions | Yes | Yes | Yes | Yes | Yes |
+| **@vitus-labs/kinetic** | **4.9 KB** | CSS transitions | Yes | Yes | Yes | Yes | Yes |
 | Motion (framer-motion) | ~34 KB | JS (rAF + WAAPI) | Yes | Yes | Yes | Quirky | Yes |
 | @react-spring/web | ~16-24 KB | JS (spring physics) | Yes | Partial | Yes | Manual | Yes |
 | react-transition-group | ~5 KB | CSS classes | Yes | No | Yes | No | No |
@@ -41,7 +41,7 @@ The result: GPU-composited 60/120 FPS animations with a ~4.2KB (min+gzip) footpr
 | GSAP + @gsap/react | ~27 KB | JS (proprietary) | Manual | Yes | Manual | Manual | No |
 
 **Key advantages:**
-- **~8x smaller than Motion** for CSS-transition use cases
+- **~7x smaller than Motion** for CSS-transition use cases
 - **CSS-first**: `transform`/`opacity` run on GPU compositor thread, not main thread
 - **Modern replacement for react-transition-group** (dead since 2022, broken on React 19)
 - **Only library** combining CSS transitions + stagger + collapse + list reconciliation
@@ -57,7 +57,7 @@ The result: GPU-composited 60/120 FPS animations with a ~4.2KB (min+gzip) footpr
 
 CSS transitions for `transform` and `opacity` can be GPU-composited — the browser handles interpolation off the main thread. Kinetic's JS overhead is limited to toggling classes/styles and coordinating timing, not computing values every frame.
 
-**Tradeoff:** No spring physics and no gesture-driven values — durations and easing come from CSS. Interruptions are handled: toggling `show` mid-phase reverses the running transition from where it is (no jump back to the start state), and `Collapse` reverses from its current rendered height. If you need physics or gesture-driven animation, use Motion or react-spring. If you need enter/exit/stagger/collapse transitions, kinetic does it at roughly 1/8th the bundle cost.
+**Tradeoff:** No gesture-driven values, and a running spring can't take over the speed of the one before it. Springs themselves work: `spring()` from `@vitus-labs/kinetic-presets` turns a real spring into a CSS easing. Interruptions are handled: toggling `show` mid-phase reverses the running transition from where it is (no jump back to the start state), and `Collapse` reverses from its current rendered height. If you need drag, gestures or physics that react to them, use Motion or react-spring. If you need enter/exit/stagger/collapse transitions, kinetic does it at roughly 1/7th the bundle cost.
 
 Size is measured as the published `lib/index.js` bundled with esbuild (`--minify`, React and `@vitus-labs/*` peers external) and gzipped.
 
@@ -132,7 +132,7 @@ All methods return a new component (immutable). The tag generic flows through, p
 // Mode switches
 .collapse(opts?)          // Height animation mode
 .stagger(opts?)           // Staggered children mode
-.group()                  // Key-based list reconciliation mode
+.group(opts?)             // Key-based list mode, siblings slide into place
 ```
 
 ### Four Modes
@@ -182,7 +182,7 @@ Props: `show`, `interval?`, `reverseLeave?`, + tag attributes.
 
 #### Group
 
-Key-based enter/exit — adding a child triggers enter animation, removing triggers leave + unmount. No `show` prop.
+Key-based enter/exit — adding a child triggers enter animation, removing triggers leave + unmount. No `show` prop. The other children slide to their new place when one is added, removed or moved.
 
 ```tsx
 const AnimatedList = kinetic('ul').preset(fade).group()
@@ -191,6 +191,15 @@ const AnimatedList = kinetic('ul').preset(fade).group()
   {items.map(item => <li key={item.id}>{item.text}</li>)}
 </AnimatedList>
 ```
+
+`move` sets how siblings slide, as duration and easing. The default is `'300ms cubic-bezier(0.2, 0, 0, 1)'`:
+
+```tsx
+kinetic('ul').preset(fade).group({ move: '500ms ease-out' })
+kinetic('ul').preset(fade).group({ move: false })  // siblings jump
+```
+
+A removed child keeps its space until its leave animation ends, then the gap closes. The slide uses the `translate` property, so your own `transform` styles stay as they are. It is web only: in React Native siblings jump.
 
 ### Inline Configuration
 

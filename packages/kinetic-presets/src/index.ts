@@ -1,5 +1,7 @@
 // ─── Types ──────────────────────────────────────────────────────────
 
+// ─── Springs ────────────────────────────────────────────────────────
+export { spring, withSpring } from './easing'
 // ─── Factories ──────────────────────────────────────────────────────
 export {
   createBlur,
@@ -172,6 +174,7 @@ export type {
   RotateOptions,
   ScaleOptions,
   SlideOptions,
+  SpringOptions,
 } from './types'
 
 // ─── Utilities ──────────────────────────────────────────────────────

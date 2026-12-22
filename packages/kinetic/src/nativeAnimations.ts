@@ -18,14 +18,32 @@ const EASING_MAP: Record<string, (t: number) => number> = {
   'ease-in-out': Easing.inOut(Easing.ease),
 }
 
-const toEasing = (name: string): ((t: number) => number) =>
+// `linear(0, 0.4, …, 1)`: evenly spaced points, as `spring()` writes them
+const throughPoints =
+  (points: number[]) =>
+  (t: number): number => {
+    const at = Math.min(Math.max(t, 0), 1) * (points.length - 1)
+    const i = Math.floor(at)
+    const from = points[i] as number
+    return from + ((points[i + 1] ?? from) - from) * (at - i)
+  }
+
+const toEasing = (name: string): ((t: number) => number) => {
+  const [fn, args] = name.split('(')
+  if (args) {
+    const numbers = args.split(',').map((n) => Number.parseFloat(n))
+    return fn === 'linear'
+      ? throughPoints(numbers)
+      : Easing.bezier(...(numbers as [number, number, number, number]))
+  }
   // The `?? Easing.ease` fallback is unreachable in practice: the only
   // caller is `getPrimaryTransition`, and `getPrimaryTransitionConfig`
   // only ever yields an `easingName` from the recognised set (or the
   // 'ease' default) — all of which are keys of EASING_MAP. Kept as a
   // defensive guard for direct/future callers.
   /* v8 ignore next */
-  EASING_MAP[name] ?? Easing.ease
+  return EASING_MAP[name] ?? Easing.ease
+}
 
 /**
  * Extracts the primary duration/easing from a transition string,

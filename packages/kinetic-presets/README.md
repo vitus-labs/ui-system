@@ -16,13 +16,13 @@
 
 # @vitus-labs/kinetic-presets
 
-122 animation presets, 5 configurable factories, and 5 composition utilities for `@vitus-labs/kinetic`.
+122 animation presets, 5 configurable factories, real springs, and 6 composition utilities for `@vitus-labs/kinetic`.
 
 [![npm](https://img.shields.io/npm/v/@vitus-labs/kinetic-presets)](https://www.npmjs.com/package/@vitus-labs/kinetic-presets)
-[![gzip size](https://img.shields.io/badge/gzip-3.7KB-brightgreen)](https://bundlephobia.com/package/@vitus-labs/kinetic-presets)
+[![gzip size](https://img.shields.io/badge/gzip-4.4KB-brightgreen)](https://bundlephobia.com/package/@vitus-labs/kinetic-presets)
 [![license](https://img.shields.io/npm/l/@vitus-labs/kinetic-presets)](./LICENSE)
 
-All exports are tree-shakeable. Import only what you use.
+All exports are tree-shakeable: importing one preset adds about 0.3 KB. The `presets` object holds all of them, so use it only when you pick presets by name at runtime.
 
 ## Install
 
@@ -34,22 +34,22 @@ npm install @vitus-labs/kinetic-presets @vitus-labs/kinetic
 
 ```tsx
 import { kinetic } from '@vitus-labs/kinetic'
-import { presets, createFade, compose, withDuration } from '@vitus-labs/kinetic-presets'
+import { fade, fadeUp, slideUp, bounceIn, createFade, compose, withDuration } from '@vitus-labs/kinetic-presets'
 
 // Use a preset directly
-const FadeUp = kinetic('div').preset(presets.fadeUp)
+const FadeUp = kinetic('div').preset(fadeUp)
 
 // Use a factory for custom config
 const SlowFade = kinetic('div').preset(createFade({ duration: 800, direction: 'up', distance: 24 }))
 
 // Compose presets together
-const FadeSlide = kinetic('div').preset(compose(presets.fade, presets.slideUp))
+const FadeSlide = kinetic('div').preset(compose(fade, slideUp))
 
 // Override timing
-const QuickBounce = kinetic('div').preset(withDuration(presets.bounceIn, 200))
+const QuickBounce = kinetic('div').preset(withDuration(bounceIn, 400))
 ```
 
-## Presets (123 total)
+## Presets (122 total)
 
 All presets are available as named exports and via the `presets` map object.
 
@@ -69,6 +69,8 @@ presets.fadeUp   // same as named fadeUp
 ### Slides (8)
 
 `slideUp`, `slideDown`, `slideLeft`, `slideRight`, `slideUpBig`, `slideDownBig`, `slideLeftBig`, `slideRightBig`
+
+Other names for the directional fades (`slideUp` is `fadeUp`).
 
 ### Scales (8)
 
@@ -174,7 +176,7 @@ createFade({ direction: 'up', distance: 24 })   // Fade with movement
 createFade({ duration: 500, easing: 'ease-in-out' })
 ```
 
-Options: `direction?` (`'up' | 'down' | 'left' | 'right'`), `distance?` (px, default 16), `duration?` (ms, default 300), `leaveDuration?` (ms, default 200), `easing?` (default `'ease-out'`), `leaveEasing?` (default `'ease-in'`).
+Options: `direction?` (`'up' | 'down' | 'left' | 'right'`), `distance?` (px, default 16), `duration?` (ms, default 300), `leaveDuration?` (ms, default 200), `easing?` (default: a soft landing, `cubic-bezier(0.25, 1, 0.5, 1)`, with `ease-out` for opacity), `leaveEasing?` (default `'ease-in'`).
 
 ### createSlide(options?)
 
@@ -188,7 +190,7 @@ Options: `direction?` (default `'up'`), `distance?` (default 16), `duration?`, `
 
 ```tsx
 createScale({ from: 0.5, duration: 400 })
-createScale({ from: 0.8, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' })  // spring bounce
+createScale({ from: 0.8, ...spring() })  // on a spring
 ```
 
 Options: `from?` (default 0.9), `duration?`, `leaveDuration?`, `easing?`, `leaveEasing?`.
@@ -211,11 +213,29 @@ createBlur({ amount: 8, scale: 0.95 })  // blur with scale
 
 Options: `amount?` (px, default 8), `scale?` (optional scale factor), `duration?`, `leaveDuration?`, `easing?`, `leaveEasing?`.
 
+## Springs
+
+`spring()` turns a real damped spring into a CSS `linear()` easing. The browser runs it like any other transition, without JavaScript per frame.
+
+```tsx
+import { createScale, fadeUp, spring, withSpring } from '@vitus-labs/kinetic-presets'
+
+kinetic('div').preset(withSpring(fadeUp))                          // any preset
+kinetic('div').preset(createScale({ from: 0.5, ...spring() }))     // any factory
+
+const { duration, easing } = spring({ bounce: 0.2 })
+kinetic('ul').preset(fadeUp).group({ move: `${duration}ms ${easing}` })  // sliding lists
+```
+
+Options: `bounce?` from 0 (no overshoot) to 0.9 (very bouncy), default 0.3. `duration?` is the time of one swing in ms, so how fast it feels, default 350. The returned `duration` is longer: it lasts until the spring has settled.
+
+Browsers without `linear()` (before Chrome 113, Safari 17.2 and Firefox 112) get a `cubic-bezier()` with one overshoot.
+
 ## Composition Utilities
 
 ### compose(...presets)
 
-Merge multiple presets. Styles are merged, transitions are comma-joined.
+Merge multiple presets. Styles are merged, the last preset's transitions win.
 
 ```tsx
 import { compose, presets } from '@vitus-labs/kinetic-presets'
@@ -236,7 +256,15 @@ const slow = withDuration(presets.fade, 800, 500)
 Override easing function.
 
 ```tsx
-const springy = withEasing(presets.scaleIn, 'cubic-bezier(0.34, 1.56, 0.64, 1)')
+const smooth = withEasing(presets.scaleIn, 'cubic-bezier(0.4, 0, 0.2, 1)')
+```
+
+### withSpring(preset, options?)
+
+Enter on a spring, with the options of [`spring()`](#springs). Leaving stays as it is.
+
+```tsx
+const springy = withSpring(presets.scaleIn, { bounce: 0.5 })
 ```
 
 ### withDelay(preset, enterDelayMs, leaveDelayMs?)

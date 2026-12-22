@@ -44,25 +44,25 @@
   {
     "name": "@vitus-labs/elements",
     "path": "packages/elements/lib/index.js",
-    "limit": "15 KB",
+    "limit": "15.4 KB",
     "gzip": true
   },
   {
     "name": "@vitus-labs/hooks",
     "path": "packages/hooks/lib/index.js",
-    "limit": "9.8 KB",
+    "limit": "10.3 KB",
     "gzip": true
   },
   {
     "name": "@vitus-labs/kinetic",
     "path": "packages/kinetic/lib/index.js",
-    "limit": "6.8 KB",
+    "limit": "8 KB",
     "gzip": true
   },
   {
     "name": "@vitus-labs/kinetic-presets",
     "path": "packages/kinetic-presets/lib/index.js",
-    "limit": "8 KB",
+    "limit": "8.5 KB",
     "gzip": true
   },
   {
@@ -80,13 +80,13 @@
   {
     "name": "@vitus-labs/styler",
     "path": "packages/styler/lib/index.js",
-    "limit": "15.1 KB",
+    "limit": "15.3 KB",
     "gzip": true
   },
   {
     "name": "@vitus-labs/unistyle",
     "path": "packages/unistyle/lib/index.js",
-    "limit": "12.4 KB",
+    "limit": "14 KB",
     "gzip": true
   }
 ]

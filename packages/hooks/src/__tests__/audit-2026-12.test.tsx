@@ -105,6 +105,10 @@ describe('nested useFocusTrap', () => {
   )
 
   it('only the innermost trap handles Tab', () => {
+    // jsdom reports Safari's vendor, where the trap moves focus itself
+    const vendor = vi
+      .spyOn(navigator, 'vendor', 'get')
+      .mockReturnValue('Google Inc.')
     const { rerender } = render(<Both outer={false} inner={false} />)
     screen.getByText('opener').focus()
     rerender(<Both outer inner={false} />)
@@ -119,6 +123,7 @@ describe('nested useFocusTrap', () => {
       shiftKey: true,
     })
     expect(screen.getByText('inner-last')).toHaveFocus()
+    vendor.mockRestore()
   })
 
   it('closing the outer trap first leaves focus in the inner one', () => {

@@ -90,7 +90,7 @@ export const withDuration = (
  * Override enter/leave easing of a preset.
  *
  * @example
- * withEasing(fadeUp, 'cubic-bezier(0.34, 1.56, 0.64, 1)')
+ * withEasing(fadeUp, 'cubic-bezier(0.4, 0, 0.2, 1)')
  * withEasing(fadeUp, 'ease-out', 'ease-in')
  */
 export const withEasing = (
@@ -224,12 +224,12 @@ const replaceDuration = (transition: string, newDuration: string): string =>
 /**
  * Replace the easing of every transition in a CSS transition string.
  * Handles: "all 300ms ease-out" → "all 300ms cubic-bezier(...)"
- * Also handles cubic-bezier(...) in the original.
+ * Also handles cubic-bezier(...), linear(...) and steps(...) in the original.
  */
 const replaceEasing = (transition: string, newEasing: string): string =>
   mapSegments(transition, (seg) =>
     seg.replace(
-      /(?:ease-in-out|ease-in|ease-out|ease|linear|cubic-bezier\([^)]{1,100}\))\s*$/,
+      /(?:ease-in-out|ease-in|ease-out|ease|linear|(?:cubic-bezier|linear|steps)\([^)]*\))\s*$/,
       newEasing,
     ),
   )

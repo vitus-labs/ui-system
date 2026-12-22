@@ -13,13 +13,25 @@ export type Style = ReturnType<Css>
 export type OptionStyles = ((css: Css) => ReturnType<Css>)[]
 
 /**
+ * The theme as `.styles()` sees it: `mode(light, dark)` values are already
+ * resolved to one of the two, at any depth.
+ */
+export type ResolvedTheme<T> = {
+  [K in keyof T]: T[K] extends (mode: 'light' | 'dark') => infer R
+    ? R
+    : T[K] extends Record<string, any>
+      ? ResolvedTheme<T[K]>
+      : T[K]
+}
+
+/**
  * Props available inside `.styles()` interpolation functions.
  *
  * - `$rocketstyle` — computed theme (inferred from `.theme()` chain)
  * - `$rocketstate` — active dimension values + pseudo state
  */
 export type RocketStyleInterpolationProps<CSS extends TObj = TObj> = {
-  $rocketstyle: CSS
+  $rocketstyle: ResolvedTheme<CSS>
   $rocketstate: Record<string, string | string[]> & {
     pseudo: Partial<PseudoState>
   }
