@@ -279,8 +279,32 @@ describe('normalizeCSS', () => {
         'color: red; --m: { top: 0; left: 0; }; width: 1px;',
       ],
       ['.a { --j: {}; color: blue; };', '.a { --j: {}; color: blue; }'],
+      ['--j: {}; color: blue;', '--j: {}; color: blue;'],
+      [
+        'top: 0; /* a; b */ --j: {}; color: blue;',
+        'top: 0; --j: {}; color: blue;',
+      ],
+      ['top: 0; // note\n  --j: {}; left: 0;', 'top: 0; --j: {}; left: 0;'],
     ])('keeps the semicolon that ends %s', (css, expected) => {
       expect(normalizeCSS(css)).toBe(expected)
+    })
+
+    it('does not take a rule after a custom property for its value', () => {
+      expect(
+        normalizeCSS('--a: 1px; &:hover { top: var(--a); }; left: 0;'),
+      ).toBe('--a: 1px; &:hover { top: var(--a); } left: 0;')
+    })
+
+    it('ends a custom property without a semicolon at its closing brace', () => {
+      expect(normalizeCSS('.a { --b: 1px }; .c { top: 0 }; left: 0;')).toBe(
+        '.a { --b: 1px } .c { top: 0 } left: 0;',
+      )
+    })
+
+    it('does not mix up values and selectors that contain --', () => {
+      expect(
+        normalizeCSS('.a--b { top: var(--c); }; .d--e { left: 0; }; top: 0;'),
+      ).toBe('.a--b { top: var(--c); } .d--e { left: 0; } top: 0;')
     })
 
     it('still drops the redundant semicolon after a nested rule', () => {
