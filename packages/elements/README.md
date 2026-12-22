@@ -223,6 +223,8 @@ import { Overlay } from '@vitus-labs/elements'
 | disabled | `boolean` | `false` | Disable open/close |
 | onOpen / onClose | `() => void` | — | Lifecycle callbacks |
 
+ARIA attributes are set for you. What you write on the trigger or content element wins: `id`, `role`, `aria-modal`, `aria-haspopup` and `ref` are kept, and a tooltip is added to an existing `aria-describedby`.
+
 Overlay auto-flips when content hits the viewport edge. Positioning is throttled for performance.
 
 When trigger or children are render functions, they receive callbacks:

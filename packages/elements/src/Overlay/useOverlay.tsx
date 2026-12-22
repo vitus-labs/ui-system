@@ -248,8 +248,6 @@ const useOverlay = ({
       const setValue = (param?: string | number) =>
         value(param, rootSize) as string
 
-      el.style.position = position
-
       // Reset all directional properties first, then apply only the ones
       // present in `values`. This prevents stale values lingering when the
       // overlay flips direction (e.g. top→bottom leaves old `top` behind).
@@ -258,12 +256,15 @@ const useOverlay = ({
       el.style.left = values.left != null ? setValue(values.left) : ''
       el.style.right = values.right != null ? setValue(values.right) : ''
     },
-    [position, rootSize],
+    [rootSize],
   )
 
   const setContentPosition = useCallback(() => {
+    // Before measuring: in the flow the content is as wide as its container,
+    // which flipped the alignment on open and back again a frame later.
+    if (contentRef.current) contentRef.current.style.position = position
     assignContentPosition(calculateContentPosition())
-  }, [assignContentPosition, calculateContentPosition])
+  }, [assignContentPosition, calculateContentPosition, position])
 
   // Stable per-ref predicates — created once, reused across every event.
   const isTriggerOrChild = useCallback(

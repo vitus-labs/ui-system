@@ -1,5 +1,13 @@
-import { useReducedMotion } from '@vitus-labs/hooks'
-import { type CSSProperties, useRef } from 'react'
+import { useIsomorphicLayoutEffect, useReducedMotion } from '@vitus-labs/hooks'
+import {
+  Children,
+  type CSSProperties,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useRef,
+  useState,
+} from 'react'
 import type {
   ClassTransitionProps,
   StyleTransitionProps,
@@ -244,48 +252,114 @@ export const mergeLeaving = <E>(
   return result
 }
 
+/**
+ * Group state: the keyed children plus the removed ones that still animate
+ * out. React may discard a render (interrupted or suspended transition), so
+ * rendering only reads `c`; the layout effect updates it from what was
+ * committed. The effect merges instead of copying the render's `leaving`: an
+ * exit that finished between render and commit must not come back.
+ */
+export const useGroup = (
+  children: ReactNode,
+  onAfterLeave: (() => void) | undefined,
+) => {
+  type Key = string | number
+  const [, rerender] = useState(0)
+  const keyed: KeyedEntry<ReactElement<any>>[] = []
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return
+    if (child.key != null) keyed.push({ key: child.key, element: child })
+    else warnMissingKey()
+  })
+  const live = new Map(keyed.map((e) => [e.key, e.element] as const))
+  const [c] = useState(() => ({
+    live: new Map<Key, ReactElement<any>>(),
+    leaving: new Map<Key, ReactElement<any>>(),
+    order: [] as Key[],
+    // Keys of the first render; the only ones `appear` applies to
+    initial: new Set<Key>(live.keys()),
+  }))
+
+  const leaving = new Map(c.leaving)
+  for (const [key, el] of c.live) if (!live.has(key)) leaving.set(key, el)
+  for (const key of live.keys()) leaving.delete(key)
+  const entries = mergeLeaving(keyed, leaving, c.order)
+
+  useIsomorphicLayoutEffect(() => {
+    for (const [key, el] of c.live)
+      if (!live.has(key)) {
+        c.leaving.set(key, el)
+        // Once removed, a later re-add is a brand-new mount and must animate
+        c.initial.delete(key)
+      }
+    for (const key of live.keys()) c.leaving.delete(key)
+    c.live = live
+    c.order = entries.map((e) => e.key)
+  })
+
+  return entries.map(({ key, element }) => ({
+    key,
+    element,
+    show: live.has(key),
+    isInitial: c.initial.has(key),
+    onAfterLeave: () => {
+      c.leaving.delete(key)
+      onAfterLeave?.()
+      rerender((n) => n + 1)
+    },
+  }))
+}
+
 // Stagger: `onAfterLeave` fires once every child that actually started
-// leaving has finished (a child added mid-leave never leaves). Under reduced
-// motion each child's leave + after-leave run back to back in one commit, so
-// the set would empty after the FIRST child: there the check is held (`b`)
-// until a microtask after that commit, when every sibling has registered.
-// `show` coming back resets `b`, dropping a held check.
-export const useLeaveTracker = (show: boolean) => {
+// leaving has finished or was removed (a child added mid-leave never leaves).
+// Under reduced motion each child's leave + after-leave run back to back in
+// one commit, so the set would empty after the FIRST child: there the check is
+// held (`b`) until a microtask after that commit, when every sibling has
+// registered. Reset and pruning run in a layout effect: a discarded render
+// (see useGroup) must not touch the set.
+export const useLeaveTracker = (
+  show: boolean,
+  keys: unknown[],
+  cb: Partial<TransitionCallbacks>,
+) => {
   const reduced = useReducedMotion()
   const t = useRef<{ s: Set<unknown>; f?: boolean; b?: object }>({
     s: new Set(),
   }).current
-  if (show) {
-    t.s.clear()
-    t.f = t.b = undefined
+  const done = () => {
+    if (!t.s.size && !t.f && !t.b) {
+      t.f = true
+      cb.onAfterLeave?.()
+    }
   }
-  return (k: unknown, cb: Partial<TransitionCallbacks>) => {
-    const done = () => {
-      if (!t.s.size && !t.f) {
-        t.f = true
-        cb.onAfterLeave?.()
+  useIsomorphicLayoutEffect(() => {
+    if (show) {
+      t.s.clear()
+      t.f = t.b = undefined
+    } else if (t.s.size) {
+      const live = new Set(keys)
+      for (const k of t.s) if (!live.has(k) && t.s.delete(k)) done()
+    }
+  })
+  return (k: unknown) => ({
+    onLeave: () => {
+      t.s.add(k)
+      if (reduced && !t.b) {
+        const b = (t.b = {})
+        queueMicrotask(() => {
+          if (t.b === b) {
+            t.b = undefined
+            done()
+          }
+        })
       }
-    }
-    return {
-      onLeave: () => {
-        t.s.add(k)
-        if (reduced && !t.b) {
-          const b = (t.b = {})
-          queueMicrotask(() => {
-            if (t.b === b) {
-              t.b = undefined
-              done()
-            }
-          })
-        }
-        cb.onLeave?.()
-      },
-      onAfterLeave: () => {
-        t.s.delete(k)
-        if (!t.b) done()
-      },
-    }
-  }
+      cb.onLeave?.()
+    },
+    onAfterLeave: () => {
+      t.s.delete(k)
+      done()
+    },
+  })
 }
 
 /** Dev-only console warning (stripped from production builds). */

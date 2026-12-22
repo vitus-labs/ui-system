@@ -46,10 +46,6 @@ const defaultContentDirection = 'rows'
 const defaultAlignX = 'left'
 const defaultAlignY = 'center'
 
-// Hoisted — passed via spread so TS doesn't reject `as` on Wrapper's Props
-// (Wrapper forwards it to Styled). Resets styled-components' `as` prop.
-const AS_RESET = { as: undefined } as const
-
 const Component: VLElement = ({
   innerRef,
   ref,
@@ -131,8 +127,9 @@ const Component: VLElement = ({
     (node: HTMLElement | null) => {
       equalizeRef.current = node
       const r = externalRef
-      if (typeof r === 'function') r(node)
-      else if (r != null) {
+      // React 19: pass on the cleanup a callback ref may return
+      if (typeof r === 'function') return r(node)
+      if (r != null) {
         ;(r as { current: HTMLElement | null }).current = node
       }
     },
@@ -167,7 +164,6 @@ const Component: VLElement = ({
         direction={wrapperDirection}
         alignX={wrapperAlignX}
         alignY={wrapperAlignY}
-        {...AS_RESET}
       />
     )
   }
@@ -183,7 +179,6 @@ const Component: VLElement = ({
       alignX={wrapperAlignX}
       alignY={wrapperAlignY}
       isInline={isInline}
-      {...AS_RESET}
     >
       {beforeContent && (
         <Content

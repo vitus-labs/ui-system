@@ -160,19 +160,30 @@ export const throttle = <T extends (...args: any[]) => any>(
     if (timeoutId !== undefined) return
     timeoutId = setTimeout(() => {
       timeoutId = undefined
-      if (lastArgs) {
-        invoke(lastArgs)
-        lastArgs = undefined
-      }
+      if (!lastArgs) return
+      // Cleared first: `fn` may call the throttled function again
+      const pending = lastArgs
+      lastArgs = undefined
+      invoke(pending)
     }, delay)
+  }
+
+  const clearTrailing = () => {
+    clearTimeout(timeoutId)
+    timeoutId = undefined
+    lastArgs = undefined
   }
 
   const throttled = (...args: any[]) => {
     const now = Date.now()
     const elapsed = lastCallTime === undefined ? wait : now - lastCallTime
 
-    if (elapsed >= wait) {
+    // Negative when the system clock was set back
+    if (elapsed >= wait || elapsed < 0) {
       if (leading) {
+        // A trailing call can be overdue on a busy main thread; its older
+        // arguments must not arrive after these.
+        clearTrailing()
         invoke(args)
       } else {
         lastCallTime = now
@@ -184,11 +195,7 @@ export const throttle = <T extends (...args: any[]) => any>(
   }
 
   throttled.cancel = () => {
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId)
-      timeoutId = undefined
-    }
-    lastArgs = undefined
+    clearTrailing()
     lastCallTime = undefined
   }
 

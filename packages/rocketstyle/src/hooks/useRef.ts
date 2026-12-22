@@ -5,13 +5,17 @@ type UseRocketstyleRef = (props: {
   ref?: ForwardedRef<unknown>
 }) => ForwardedRef<unknown>
 
-const assignRef = (
-  target: ForwardedRef<unknown> | undefined,
-  node: unknown,
-) => {
-  if (!target) return
-  if (typeof target === 'function') target(node)
-  else target.current = node
+// Attach one ref and return what detaches it. React 19: a callback ref may
+// return its own cleanup, which then replaces the call with `null`.
+const attach = (target: NonNullable<ForwardedRef<unknown>>, node: unknown) => {
+  if (typeof target === 'function') {
+    const cleanup: unknown = target(node)
+    return typeof cleanup === 'function' ? cleanup : () => target(null)
+  }
+  target.current = node
+  return () => {
+    target.current = null
+  }
 }
 
 /**
@@ -24,13 +28,18 @@ const assignRef = (
  * internalRef.current, [])` snapshotted `.current` once at mount, leaving
  * consumers holding the detached old node after a remount.
  */
-const useRocketstyleRef: UseRocketstyleRef = ({ $rocketstyleRef, ref }) =>
-  useCallback(
+const useRocketstyleRef: UseRocketstyleRef = ({ $rocketstyleRef, ref }) => {
+  const merged = useCallback(
     (node: unknown) => {
-      assignRef($rocketstyleRef, node)
-      assignRef(ref, node)
+      const cleanups = [$rocketstyleRef, ref].map((r) => r && attach(r, node))
+      return () => {
+        for (const cleanup of cleanups) cleanup?.()
+      }
     },
     [$rocketstyleRef, ref],
   )
+  // Almost always there is just one: React handles it natively
+  return $rocketstyleRef && ref ? merged : ($rocketstyleRef ?? ref ?? null)
+}
 
 export default useRocketstyleRef

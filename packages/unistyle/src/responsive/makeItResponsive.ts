@@ -1,5 +1,6 @@
 import { isEmpty } from '@vitus-labs/core'
 import type { Css } from '~/types'
+import contentKey from './contentKey'
 import type createMediaQueries from './createMediaQueries'
 import normalizeTheme from './normalizeTheme'
 import optimizeBreakpointDeltas from './optimizeBreakpointDeltas'
@@ -61,35 +62,6 @@ export const stringifyResult = (result: unknown): string | null => {
     return null
   const text = String(result)
   return text.includes('[object ') ? null : text
-}
-
-// Content key for plain-data themes (primitives, arrays, plain objects) —
-// null for anything else (functions, CSS results, class instances, NaN /
-// Infinity, cycles, bigint): two such themes could serialize equal yet
-// render differently. Checks run on the RAW value (`this[k]`) so `toJSON`
-// can't mask a non-plain object.
-let plainData = true
-function plainReplacer(this: Record<string, unknown>, k: string, v: unknown) {
-  const raw = this[k]
-  if (
-    typeof raw === 'function' ||
-    (typeof raw === 'number' && !Number.isFinite(raw))
-  )
-    plainData = false
-  else if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
-    const proto = Object.getPrototypeOf(raw)
-    if (proto !== Object.prototype && proto !== null) plainData = false
-  }
-  return v
-}
-const contentKey = (theme: unknown): string | null => {
-  plainData = true
-  try {
-    const key = JSON.stringify(theme, plainReplacer)
-    return plainData ? key : null
-  } catch {
-    return null
-  }
 }
 
 // Max content-keyed entries per (styles, normalize, outer theme).
@@ -189,19 +161,26 @@ const makeItResponsive: MakeItResponsive = ({
   const themeCache = bucket.themes
 
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot-path responsive engine — theme cache + render cache + breakpoint pipeline + optimizer dispatch all inlined per render
-  return ({ theme = {}, ...props }) => {
-    const internalTheme = customTheme || props[key]
+  return (props) => {
+    // No rest spreads here: this runs for every element on every render, and
+    // mostly ends at a cache hit below.
+    const { theme = {} } = props
+    const internalTheme =
+      customTheme || (key === 'theme' ? undefined : props[key])
 
     // if no theme is defined, return empty object
     if (isEmpty(internalTheme)) return ''
 
-    const { rootSize, breakpoints, __VITUS_LABS__, ...restTheme } =
-      theme as Theme
+    const { breakpoints, __VITUS_LABS__ } = theme as Theme
 
+    let globalTheme: Theme | undefined
     const renderStyles = (
-      theme: Record<string, unknown>,
-    ): ReturnType<typeof styles> =>
-      styles({ theme, css, rootSize, globalTheme: restTheme })
+      current: Record<string, unknown>,
+    ): ReturnType<typeof styles> => {
+      const { rootSize, breakpoints, __VITUS_LABS__, ...rest } = theme as Theme
+      globalTheme ??= rest
+      return styles({ theme: current, css, rootSize, globalTheme })
+    }
 
     // if there are no breakpoints, return just standard css
     if (isEmpty(breakpoints) || isEmpty(__VITUS_LABS__)) {

@@ -38,6 +38,10 @@ const useHoverListeners = ({
   // locals: the effect re-runs when `active` flips while the pointer is still
   // there. Content flags reset when content unmounts (no mouseleave fires).
   const presenceRef = useRef({ trigger: 0, content: 0 })
+  // This open was started by hover / focus (not `isOpen` or `showContent`), so
+  // it must also end with it — even when the pointer is gone before React
+  // commits the open. Kept until close: the effect re-runs on content mount.
+  const hoverOpenRef = useRef(false)
   // Tracks the previous `blocked` value so we can detect the unblock edge.
   const wasBlockedRef = useRef(blocked)
 
@@ -56,6 +60,7 @@ const useHoverListeners = ({
     const content = contentRef.current
     const presence = presenceRef.current
     if (!content) presence.content = 0
+    hoverOpenRef.current &&= active
 
     const clearHoverTimeout = () => {
       if (hoverTimeoutRef.current != null) {
@@ -90,13 +95,18 @@ const useHoverListeners = ({
         scheduleHide()
     }
 
+    const open = () => {
+      hoverOpenRef.current = true
+      showContent()
+    }
+
     const onMouseEnterTrigger = () => {
       set('trigger', 1, true)
-      if (openOn === 'hover' && !active && !blocked) showContent()
+      if (openOn === 'hover' && !active && !blocked) open()
     }
     const onFocusInTrigger = () => {
       set('trigger', 2, true)
-      if (openOn === 'hover' && !active && !blocked) showContent()
+      if (openOn === 'hover' && !active && !blocked) open()
     }
     const onMouseLeaveTrigger = () => set('trigger', 1, false)
     const onFocusOutTrigger = () => set('trigger', 2, false)
@@ -120,10 +130,10 @@ const useHoverListeners = ({
       content.addEventListener('focusout', onFocusOutContent)
     }
 
-    // Just unblocked: if the pointer / focus left while we were blocked,
-    // nothing else will trigger the hide — schedule it now.
+    // Just unblocked, or just opened by hover: if the pointer / focus left
+    // in the meantime, nothing else will trigger the hide — schedule it now.
     if (
-      wasBlocked &&
+      (wasBlocked || hoverOpenRef.current) &&
       !blocked &&
       closeOn === 'hover' &&
       active &&

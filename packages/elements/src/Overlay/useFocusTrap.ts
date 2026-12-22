@@ -23,10 +23,25 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-// Stack of currently active traps (most recent last). Only the topmost trap
-// handles Tab, so a nested modal's trap isn't hijacked by its parent's trap
-// pulling focus back to the parent's first control.
-const stack: symbol[] = []
+// Active traps, most recent last. Shared by every copy of this hook
+// (`@vitus-labs/hooks`, Overlay in `@vitus-labs/elements`, duplicate
+// installs): only the topmost trap may handle Tab or move focus, otherwise
+// a nested modal's trap and its parent's fight over it. `prev` is where
+// focus returns when the trap closes.
+type Entry = { prev: HTMLElement | null }
+const stack: Entry[] = ((globalThis as any)[
+  Symbol.for('vitus-labs.focus-traps')
+] ??= [])
+
+const close = (entry: Entry, container: HTMLElement) => {
+  const i = stack.indexOf(entry)
+  stack.splice(i, 1)
+  const above = stack[i]
+  if (!above) entry.prev?.focus?.()
+  // Closed below an open trap: leave focus there, and have that trap return
+  // to our opener instead of into this closed container.
+  else if (container.contains(above.prev)) above.prev = entry.prev
+}
 
 const isTabbable = (el: HTMLElement, container: HTMLElement): boolean => {
   if (el.getAttribute('aria-disabled') === 'true') return false
@@ -34,6 +49,26 @@ const isTabbable = (el: HTMLElement, container: HTMLElement): boolean => {
   // no layout reads; this runs in the MutationObserver refresh, not on Tab).
   const excluded = el.closest('[hidden],[inert]')
   return !excluded || !container.contains(excluded)
+}
+
+const focusInto = (container: HTMLElement, first?: HTMLElement) => {
+  if (!first && container.tabIndex < 0) container.tabIndex = -1
+  const target = first ?? container
+  target.focus()
+}
+
+// Where Tab must move focus to, or `undefined` to let the browser move it.
+const getWrapTarget = (
+  focusable: HTMLElement[],
+  container: HTMLElement,
+  backward: boolean,
+): HTMLElement | undefined => {
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+  if (active && !container.contains(active)) return first
+  if (active === (backward ? first : last)) return backward ? last : first
+  return undefined
 }
 
 const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
@@ -65,23 +100,15 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
       attributeFilter: ['hidden', 'inert', 'disabled', 'tabindex', 'type'],
     })
 
-    const token = Symbol('focusTrap')
-    stack.push(token)
-
-    const prevFocus = document.activeElement as HTMLElement | null
-    if (autoFocus) {
-      if (focusable.length > 0) {
-        // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees [0]
-        focusable[0]!.focus()
-      } else {
-        if (container.tabIndex < 0) container.tabIndex = -1
-        container.focus()
-      }
+    const entry: Entry = {
+      prev: autoFocus ? (document.activeElement as HTMLElement | null) : null,
     }
+    stack.push(entry)
+
+    if (autoFocus) focusInto(container, focusable[0])
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
-      if (stack[stack.length - 1] !== token) return
+      if (e.key !== 'Tab' || stack[stack.length - 1] !== entry) return
 
       // Nothing tabbable inside — keep focus on the container instead of
       // letting Tab escape the modal.
@@ -90,24 +117,10 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
         return
       }
 
-      // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees first/last
-      const first = focusable[0]!
-      // biome-ignore lint/style/noNonNullAssertion: length > 0 guarantees first/last
-      const last = focusable[focusable.length - 1]!
-      const active = document.activeElement
-
-      if (active && !container.contains(active)) {
+      const target = getWrapTarget(focusable, container, e.shiftKey)
+      if (target) {
         e.preventDefault()
-        first.focus()
-        return
-      }
-
-      if (e.shiftKey && active === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault()
-        first.focus()
+        target.focus()
       }
     }
 
@@ -115,11 +128,7 @@ const useFocusTrap: UseFocusTrap = (ref, enabled = true, options) => {
     return () => {
       observer.disconnect()
       document.removeEventListener('keydown', handler)
-      const i = stack.indexOf(token)
-      if (i !== -1) stack.splice(i, 1)
-      if (autoFocus && prevFocus && typeof prevFocus.focus === 'function') {
-        prevFocus.focus()
-      }
+      close(entry, container)
     }
   }, [ref, enabled, autoFocus])
 }

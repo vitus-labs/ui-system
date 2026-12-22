@@ -2,25 +2,23 @@ import { useEffect } from 'react'
 
 export type UseScrollLock = (enabled: boolean) => void
 
-let lockCount = 0
-let originalOverflow: string | undefined
+// Reference counter shared by every copy of this hook (`@vitus-labs/hooks`,
+// Overlay in `@vitus-labs/elements`, duplicate installs): they all lock the
+// same body, and separate counters restored each other's `hidden`.
+const lock: { count: number; overflow: string } = ((globalThis as any)[
+  Symbol.for('vitus-labs.scroll-lock')
+] ??= { count: 0, overflow: '' })
 
 const useScrollLock: UseScrollLock = (enabled) => {
   useEffect(() => {
     if (!enabled) return undefined
 
-    if (lockCount === 0) {
-      originalOverflow = document.body.style.overflow
-    }
-    lockCount++
-    document.body.style.overflow = 'hidden'
+    const { style } = document.body
+    if (lock.count++ === 0) lock.overflow = style.overflow
+    style.overflow = 'hidden'
 
     return () => {
-      lockCount--
-      if (lockCount === 0) {
-        document.body.style.overflow = originalOverflow ?? ''
-        originalOverflow = undefined
-      }
+      if (--lock.count === 0) style.overflow = lock.overflow
     }
   }, [enabled])
 }

@@ -62,8 +62,12 @@ export class StyleSheet {
   private maxCacheSize: number
   private layer: string | undefined
   // Client: ref-counted global rule groups (key `g-<hash>`) owned by mounted
-  // createGlobalStyle instances, with the CSSRule objects they inserted.
-  private globals = new Map<string, { n: number; rules: CSSRule[] }>()
+  // createGlobalStyle instances, with the CSSRule objects they inserted — or
+  // the cssText when the rules came from the server.
+  private globals = new Map<
+    string,
+    { n: number; rules: CSSRule[]; ssr?: string | undefined }
+  >()
 
   constructor(options: StyleSheetOptions = {}) {
     this.maxCacheSize = options.maxCacheSize ?? DEFAULT_MAX_CACHE_SIZE
@@ -210,6 +214,14 @@ export class StyleSheet {
     let depth = 0
     let atStart = -1
     let lastBase = 0
+    // Start of the current top-level statement (declaration or nested rule)
+    let start = 0
+    // An extracted at-rule had nested rules of its own. Nested rules written
+    // after it must stay after it: they can have the same specificity, and
+    // then the later one wins (as in native CSS and styled-components). Plain
+    // declarations always go to the base rule, like stylis does.
+    let ordered = false
+    let tail = -1
 
     // charCodeAt access avoids the per-iteration 1-char string allocation
     // that `cssText[i]` triggers in V8. Material in long stylesheets.
@@ -233,10 +245,24 @@ export class StyleSheet {
       }
 
       if (ch === 123 /* { */) {
-        depth++
+        if (++depth === 2 && atStart >= 0) ordered = true
+      } else if (ch === 59 /* ; */) {
+        if (depth === 0) start = i + 1
       } else if (ch === 125 /* } */) {
         depth--
-        if (depth === 0 && atStart >= 0) {
+        if (depth > 0) continue
+        if (atStart < 0) {
+          if (ordered) {
+            const baseBefore = cssText.slice(lastBase, start).trim()
+            if (baseBefore) baseParts.push(baseBefore)
+            const rule = cssText.slice(start, i + 1).trim()
+            // Consecutive nested rules share one wrapper
+            if (tail === atRules.length - 1)
+              atRules[tail] = `${atRules[tail]?.slice(0, -1)}${rule}}`
+            else tail = atRules.push(`${selector}{${rule}}`) - 1
+            lastBase = i + 1
+          }
+        } else {
           // End of a tracked at-rule block — extract and wrap with selector
           const openBrace = cssText.indexOf('{', atStart)
           const atPrefix = cssText.slice(atStart, openBrace).trim()
@@ -247,6 +273,7 @@ export class StyleSheet {
           atStart = -1
           lastBase = i + 1
         }
+        start = i + 1
       } else if (depth === 0 && ch === 64 /* @ */ && atStart < 0) {
         // Dispatch on 2nd char to avoid slicing a fresh 20-char string per
         // '@' just to regex-match it. startsWith is a V8 intrinsic — no
@@ -614,7 +641,7 @@ export class StyleSheet {
    * Ref-counted per cssText: the first acquire inserts the rules, the last
    * `releaseGlobal` removes them again — so unmounting a global style, or a
    * dynamic one changing value (A → B → A), never leaves stale rules in
-   * effect. Rules already present from SSR hydration are left alone.
+   * effect. Rules already present from SSR are not inserted again.
    * Returns the key to pass to `releaseGlobal`.
    */
   acquireGlobal(cssText: string, key = `g-${hash(cssText)}`): string {
@@ -624,8 +651,9 @@ export class StyleSheet {
       return key
     }
     const rules: CSSRule[] = []
-    this.globals.set(key, { n: 1, rules })
-    if (!this.cache.has(key)) {
+    const ssr = this.cache.has(key) ? cssText : undefined
+    this.globals.set(key, { n: 1, rules, ssr })
+    if (ssr === undefined) {
       this.cache.set(key, key)
       if (this.sheet)
         this.insertGlobalRules(this.sheet, this.splitRules(cssText), rules)
@@ -638,13 +666,39 @@ export class StyleSheet {
     const g = this.globals.get(key)
     if (!g || --g.n > 0) return
     this.globals.delete(key)
-    // Nothing tracked → hydrated from SSR (or no sheet): keep the cache
-    // entry so a remount doesn't duplicate the server-rendered rules.
-    if (g.rules.length === 0 || !this.sheet) return
+    const rules = g.ssr ? this.findSsrRules(key, g.ssr) : g.rules
+    // Nothing to remove (no sheet, or `insertGlobal` owns it): keep the cache
+    // entry so a remount doesn't duplicate the rules.
+    if (rules.length === 0) return
     this.cache.delete(key)
-    for (const rule of g.rules) {
-      const i = Array.prototype.indexOf.call(this.sheet.cssRules, rule)
-      if (i !== -1) this.sheet.deleteRule(i)
+    for (const rule of rules) {
+      const owner = rule.parentStyleSheet as CSSStyleSheet
+      const i = Array.prototype.indexOf.call(owner.cssRules, rule)
+      if (i !== -1) owner.deleteRule(i)
+    }
+  }
+
+  /**
+   * The CSSRules of a server-rendered global. React merges all styles of one
+   * precedence into a single tag, so they are found by comparing text, parsed
+   * once more to get the browser's serialization.
+   */
+  private findSsrRules(key: string, cssText: string): CSSRule[] {
+    const host = document.querySelector<HTMLStyleElement>(
+      `style[data-precedence][data-href~="${key}"]`,
+    )?.sheet
+    if (!host) return []
+    const candidates = [...host.cssRules]
+    try {
+      const parsed = new CSSStyleSheet()
+      parsed.replaceSync(cssText)
+      return [...parsed.cssRules].flatMap((rule) => {
+        const i = candidates.findIndex((c) => c.cssText === rule.cssText)
+        return i === -1 ? [] : candidates.splice(i, 1)
+      })
+    } catch {
+      // Safari < 16.4: no constructable stylesheets — the rules stay.
+      return []
     }
   }
 
