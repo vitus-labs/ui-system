@@ -21,8 +21,9 @@ export type Interpolation =
   // type-check at interpolation sites without casts.
   | CSSEngineResult
   | Interpolation[]
+  // `theme` is always there: `{}` without a provider
   | ((props: {
-      theme?: DefaultTheme & Record<string, any>
+      theme: DefaultTheme & Record<string, any>
       [key: string]: any
     }) => Interpolation)
 
@@ -109,7 +110,7 @@ export const resolve = (
     // Inline the most common value types to avoid function call overhead.
     // Using if/else (no continue) for better V8 JIT optimization.
     if (typeof v === 'function') {
-      const r = v(props)
+      const r = v(props as any)
       result +=
         (typeof r === 'string'
           ? r
@@ -351,7 +352,7 @@ export const resolveValue = (
 
   // function interpolation → call with props/theme context, resolve result
   if (typeof value === 'function')
-    return resolveValue(value(props) as Interpolation, props)
+    return resolveValue(value(props as any) as Interpolation, props)
 
   // nested CSSResult → recursively resolve, with static-result memoization.
   // When `_isDynamic === false` (populated by shared.ts#isDynamic at styled

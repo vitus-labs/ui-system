@@ -8,7 +8,9 @@ import type { BreakpointKeys, config } from '@vitus-labs/core'
 import type { AlignContentAlignXKeys, extendCss } from '@vitus-labs/unistyle'
 import type { ComponentType, FC, ReactNode } from 'react'
 
-type CreateValueType<T> = T | T[] | Partial<Record<BreakpointKeys, T>>
+// `null` in an array keeps the value of the breakpoint before it
+type CreateValueType<T> =
+  T | Array<T | null> | Partial<Record<BreakpointKeys, T>>
 
 export type Obj = Record<string, unknown>
 export type Value = string | number

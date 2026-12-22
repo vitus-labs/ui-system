@@ -1,102 +1,51 @@
-# CSS-in-JS perf benchmark
+# Benchmark results
 
-Comparison of `@vitus-labs/styler` against `styled-components` 6 and `@emotion/styled` 11 on render performance across SSR and CSR paths.
+Measured on 2026-12-22: styler 2.10.0, styled-components 6.7.0, `@emotion/react` 11.14.0 + `@emotion/styled` 11.14.1, goober 2.2.0, React 19.3.1, Apple M3 Max. Everything runs in production mode.
 
-**Reproduce**: `bun run bench` from `packages/styler/`.
+## One page on the server: `bun run bench:page`
 
-## Setup
+Node 26.1.0. 1,000 elements from 40 styled components, a quarter of them with values from a prop or the theme. 1,000 pages after 1,500 to warm up, each library in its own process.
 
-- bun 1.3.14, react 19.2.6
-- styler 2.6.2, styled-components 6.4.2, @emotion/styled 11.14.1 / @emotion/react 11.14.0
-- jsdom for CSR scenarios
-- tinybench: 1500 ms timed window, 300 ms warmup
-- Apple Silicon
-- Medians of 3 full passes (within-pass variance < 5%)
+| | Median per page | Fastest 10% | HTML | Gzipped | `<style>` tags |
+|---|---:|---:|---:|---:|---:|
+| React, no styles | 0.335 ms | 0.328 ms | 25.7 KB | 0.33 KB | 0 |
+| **styler** | **0.485 ms** | 0.479 ms | 39.1 KB | 1.34 KB | 1 |
+| styled-components | 1.691 ms | 1.625 ms | 47.5 KB | 2.10 KB | 1 |
+| Emotion, default setup | 1.963 ms | 1.840 ms | 377.2 KB | 5.06 KB | 1,000 |
+| styler, second run | 0.510 ms | 0.482 ms | 39.1 KB | 1.34 KB | 1 |
 
-## Scenarios
+The two styler rows are the same code, so their difference (5%) is the noise. styled-components gets one `ServerStyleSheet` per page, as its documentation says. Emotion has a second way to render on the server (`extractCriticalToChunks`), which avoids the tag per element and needs setup code; it isn't measured here.
 
-| Scenario | What it measures |
-|---|---|
-| `ssr-static` | `renderToString` 500× with a template that has no function interpolations |
-| `ssr-dynamic` | `renderToString` 500× with a template that reads a prop via fn interpolation |
-| `ssr-themed` | `renderToString` 500× with a template that reads from `ThemeProvider` context |
-| `csr-mount` | `createRoot` → mount 100 components per tick (jsdom) |
-| `csr-update` | mount once, then re-render 100× with different props |
-| `csr-many` | mount 50 **distinct** styled components per tick (defeats per-component cache) |
+## One element at a time: `bun run bench`
 
-**Fairness note**: `styled-components` 6 does NOT use React 19's `<style precedence>` mechanism — `renderToString` only emits class names, deferring CSS serialization. The SSR sc paths wrap each render in `ServerStyleSheet.collectStyles()` + `getStyleTags()` so all three libs do equivalent work (render + serialize CSS).
+Bun 1.5.0. Operations per second, higher is better. An operation is 500 `renderToString` calls, 100 mounts or updates in jsdom, or 50 different components mounted for the first time.
 
-## Results (median ops/sec, higher is better)
+| | styler | Emotion | styled-components | No library |
+|---|---:|---:|---:|---:|
+| Server, static template | **1,462** | 973 | 214 | – |
+| Server, value from a prop | **1,218** | 869 | 222 | – |
+| Server, value from the theme | **1,239** | 857 | 203 | – |
+| Browser, mount | 49,482 | 50,935 | 51,190 | 47,813 |
+| Browser, update | 36,731 | 38,138 | 39,033 | 36,105 |
+| Browser, 50 different components | **48,377** | 46,239 | 14,743 | – |
 
-| Scenario | styler | emotion | sc | styler vs emotion | styler vs sc |
-|---|---|---|---|---|---|
-| ssr-static | **674.5** | 315.6 | 196.6 | **2.14×** | **3.43×** |
-| ssr-dynamic | **400.7** | 303.0 | 188.4 | **1.32×** | **2.13×** |
-| ssr-themed | **346.1** | 251.7 | 171.0 | **1.37×** | **2.02×** |
-| csr-mount | 13715 | 13048 | 13266 | 1.05× | 1.03× |
-| csr-update | 12800 | 12664 | 12844 | 1.01× | 1.00× |
-| csr-many | **18714** | 17938 | 5463 | 1.04× | **3.43×** |
+How to read it:
 
-## Per-render translation
+- **The server rows make styled-components look slower than it is on a page.** Each call renders one element and needs a new `ServerStyleSheet`, whose cost a real page pays once. Use the page benchmark to compare libraries; these rows are here to catch regressions in styler.
+- **Mount and update are a tie.** The version with no styling library at all isn't faster, so differences of a few percent say nothing about the libraries.
+- jsdom doesn't lay out or paint. A browser does, and that costs the same for the same CSS.
 
-SSR per-render cost (each tick = 500 renders):
+## Download size: `bun run bench:size`
 
-| Scenario | styler | emotion | sc |
-|---|---|---|---|
-| ssr-static | **3.05 μs** | 6.44 μs | 10.26 μs |
-| ssr-dynamic | **5.06 μs** | 6.68 μs | 10.75 μs |
-| ssr-themed | **6.05 μs** | 8.15 μs | 11.82 μs |
+Everything each library exports, bundled by Bun, minified and gzipped, production build, React not included.
 
-CSR per-mount cost (each tick = 100 mounts; csr-many = 50 distinct components):
+| | Minified | Min + gzip |
+|---|---:|---:|
+| goober | 2.38 KB | 1.29 KB |
+| **styler** | **19.16 KB** | **7.04 KB** |
+| Emotion (`react` + `styled`) | 28.55 KB | 11.67 KB |
+| styled-components | 34.65 KB | 13.45 KB |
 
-| Scenario | styler | emotion | sc |
-|---|---|---|---|
-| csr-mount | **0.78 μs** | 0.84 μs | 0.82 μs |
-| csr-update | 0.84 μs | 0.85 μs | **0.82 μs** |
-| csr-many (per component) | **1.18 μs** | 1.20 μs | 4.22 μs |
+## Corrections
 
-## Takeaways
-
-1. **SSR**: styler leads on every scenario — **2.0–3.4× vs styled-components** and **1.3–2.1× vs emotion**. The lead is largest on `ssr-static` (no function interpolations → class computed once and cached) and narrows on `ssr-dynamic`/`ssr-themed` where all three must resolve per render. The React 19 `<style precedence>` integration + cached static templates + lazy resolve all contribute.
-2. **CSR mount/update**: within ~5% across all three libs — i.e. a statistical tie. React's reconciler + jsdom DOM mutation dominate; CSS-in-JS overhead is in the noise here.
-3. **CSR many** (distinct components per tick, cache-defeating): styler ≈ emotion, both **~3.4× faster than styled-components**. Each new `styled.div` template carries per-component setup cost that sc pays heavily at create-time.
-
-## Caveats (honesty)
-
-- **jsdom CSR doesn't paint** — a real browser includes layout/style recalc this bench doesn't reflect. The CSR mount/update tie should be read as "CSS engine isn't the bottleneck there," not "all engines paint equally fast."
-- **`tinybench` numbers within ~5% are noise.** The SSR gaps and the `csr-many` sc gap are well outside the noise floor; the CSR mount/update results are within it (reported as ties).
-- **Absolute throughput is machine/thermal-dependent** — only the cross-library ratios on the *same* run are meaningful. These were measured on one machine in one sitting, 3 passes.
-- **`styled-components` 6 ships a streaming-SSR path** (`renderToPipeableStream`) optimized for large trees — this bench measures sync `renderToString` only.
-- **styler's cache benefits from the same component rendering many times per tick.** Real apps see this for their most-rendered components; cold one-off renders look more like `csr-many`.
-
-## Regression check
-
-Future PRs that touch the styler hot path should re-run `bun run bench` and update this file. A >10% regression on any styler row vs these numbers warrants investigation before merging. (Compare ratios, not absolute ops/s — the latter drifts with machine/runtime version.)
-
-## Post-audit results (`perf/styler-audit`)
-
-Same setup, single pass after the styler perf pass landed on this branch:
-
-| Scenario | Pre (ops/s) | Post (ops/s) | Δ |
-|---|---|---|---|
-| ssr-static | 674.5 | **730.4** | +8.3% |
-| ssr-dynamic | 400.7 | **429.5** | +7.2% |
-| ssr-themed | 346.1 | **371.2** | +7.3% |
-| csr-mount | 13715 | 14164 | +3.3% (within noise) |
-| csr-update | 12800 | 12995 | +1.5% (within noise) |
-| csr-many | 18714 | 19276 | +3.0% (within noise) |
-
-SSR scenarios are the load-bearing wins (~7-8% across all three). CSR rows are within the noise floor as expected — they were already cache-hit dominated by the per-tick repeated renders.
-
-### Where the SSR gains came from (audit-pass changes)
-
-| Change | Hot-path effect |
-|---|---|
-| `styled.ts`: drop `delete rawProps.theme` in favor of `Object.assign({theme}, rawProps)` | Avoids V8 hidden-class deopt on every dynamic render |
-| `sheet.ts`: 2-slot LRU in front of `prepareCache` + `insertCache` | Reference compare hits before `Map.get` hash + bucket walk |
-| `sheet.ts`: no-`@` fast path in `prepare()` and `insert()` | Skips `splitAtRules` + two intermediate arrays + map/spread on ~95% of CSS |
-| `sheet.ts`: inline `@`-prefix dispatch in `splitAtRules` (`startsWith` + 1-char gate) | Removes the per-`@` `.slice(i, i+20)` + regex compile |
-| `resolve.ts`: 2-slot LRU in front of `normCache` | Same reference-compare win on `normalizeCSS` |
-| `styled.ts`: lazy `useRef` init for dynamic LRU | One less literal allocation per render |
-
-None of these change behavior — every existing test (406 in styler, 2776 across the monorepo) still passes. Bundle size grew ~600 B gzipped (11.4 → 12.0 KB).
+Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler is 3.5× faster than styled-components.
