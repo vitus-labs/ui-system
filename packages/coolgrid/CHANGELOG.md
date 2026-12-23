@@ -1,5 +1,17 @@
 # @vitus-labs/coolgrid
 
+## 2.11.1
+
+### Patch Changes
+
+- [#461](https://github.com/vitus-labs/ui-system/pull/461) [`08db19b`](https://github.com/vitus-labs/ui-system/commit/08db19b1cde3de390432d93430d08cb674a289d9) Thanks [@vitbokisch](https://github.com/vitbokisch)! - React Native: `Element` and `Row` now lay out like on the web in four more cases.
+  - `Element`: `block` fills a parent that aligns its children to one side. It had no effect there
+  - `Element`: with a `beforeContent` or `afterContent`, `contentAlignX`, `beforeContentAlignY` and the other slot alignments work on the axis where the slot wraps. The content stayed at the start
+  - `Element`: with a `beforeContent` or `afterContent`, an `Element` in a row is as wide as all of its slots. The main content was not counted, so the next sibling covered it
+  - coolgrid: columns fill a `Row` that has a height of its own
+
+  Nothing changes on the web.
+
 ## 2.11.0
 
 ### Minor Changes
