@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { jsx } from 'react/jsx-runtime'
 import { PKG_NAME } from '~/constants'
 import type { ExtendCss, VLComponent } from '~/types'
+import { isPlainCss } from '~/utils'
 import Styled from './styled'
 
 export type Props = Partial<{
@@ -35,9 +36,10 @@ export type Props = Partial<{
 }>
 
 // `$text`: one object per `css`, so the styled/responsive cache recognizes it
-const useStyles = createSharedValue(({ css }: { css: ExtendCss }) => ({
-  extraStyles: css,
-}))
+const useStyles = createSharedValue(
+  ({ css }: { css: ExtendCss }) => ({ extraStyles: css }),
+  { canShare: ({ css }) => isPlainCss(css) },
+)
 
 const Component: VLComponent<Props> & {
   isText?: true

@@ -18,16 +18,16 @@ Measured on 2026-12-23, React 19.3.1, Apple M3 Max, production mode. Median Java
 
 | | Chromium: mount | update | WebKit: mount | update | Firefox: mount | update |
 |---|---:|---:|---:|---:|---:|---:|
-| Page of 100 cards | 3.42 → 2.18 | 2.00 → 1.13 | 4.04 → 2.58 | 2.31 → 1.27 | 18.46 → 13.56 | 8.23 → 4.61 |
-| rocketstyle button | 2.69 → 1.36 | 2.39 → 1.18 | 2.61 → 1.66 | 2.58 → 1.12 | 13.82 → 5.76 | 10.08 → 3.35 |
-| attrs component | 0.96 → 0.53 | 0.80 → 0.39 | 1.10 → 0.79 | 0.75 → 0.40 | 3.76 → 2.40 | 2.01 → 0.98 |
-| `Element` | 0.70 → 0.44 | 0.56 → 0.30 | 0.85 → 0.62 | 0.50 → 0.27 | 3.01 → 1.11 | 1.30 → 0.64 |
-| `Text` | 0.41 → 0.35 | 0.29 → 0.21 | 0.61 → 0.51 | 0.29 → 0.21 | 1.18 → 1.08 | 0.65 → 0.48 |
-| Closed `Overlay` | 1.53 → 0.94 | 0.64 → 0.40 | 1.30 → 0.94 | 0.61 → 0.42 | 5.46 → 3.82 | 1.58 → 1.04 |
-| Kinetic element | 0.81 → 0.63 | 0.43 → 0.33 | 1.01 → 0.67 | 0.34 → 0.29 | 3.47 → 2.22 | 1.01 → 0.76 |
+| Page of 100 cards | 3.48 → 2.20 | 2.06 → 1.15 | 3.87 → 2.49 | 2.22 → 1.25 | 26.98 → 24.52 | 15.51 → 6.51 |
+| rocketstyle button | 2.68 → 1.34 | 2.39 → 1.18 | 2.59 → 1.61 | 2.49 → 1.10 | 18.98 → 12.54 | 17.32 → 6.71 |
+| attrs component | 0.94 → 0.51 | 0.78 → 0.40 | 1.08 → 0.76 | 0.76 → 0.40 | 14.17 → 8.21 | 8.20 → 3.18 |
+| `Element` | 0.68 → 0.42 | 0.55 → 0.30 | 0.85 → 0.59 | 0.47 → 0.28 | 9.99 → 3.82 | 3.70 → 2.49 |
+| `Text` | 0.41 → 0.34 | 0.28 → 0.21 | 0.59 → 0.49 | 0.29 → 0.21 | 4.22 → 2.25 | 2.17 → 1.83 |
+| Closed `Overlay` | 1.50 → 0.96 | 0.64 → 0.46 | 1.26 → 0.99 | 0.62 → 0.46 | 16.17 → 8.77 | 5.91 → 2.99 |
+| Kinetic element | 0.80 → 0.62 | 0.43 → 0.33 | 0.96 → 0.64 | 0.32 → 0.28 | 8.90 → 5.48 | 2.27 → 1.39 |
 
 - The same code against itself in Chromium differs by up to 2% in updates and 6% in mounts.
-- Firefox ran on a busy machine. Compare its columns with each other, not with the other browsers. The `Text` rows there are close to its noise (faster in 10 and 9 of 15 rounds).
+- The machine was busy, and Firefox suffered most from it. Its numbers say which version is faster, not by how much, and they can't be compared with the other browsers. In 9 of 15 rounds, updates of `Text` and Kinetic were faster there, which is close to no difference.
 - A mostly static page doesn't load faster: React and the framework take nearly all of that time.
 
 ## The same work, counted
@@ -36,13 +36,13 @@ Processor instructions per component on Node 26, in thousands. They don't depend
 
 | | Server | Mount | Update |
 |---|---:|---:|---:|
-| Card with 8 elements | 731 → 467 | 1,021 → 708 | 548 → 335 |
-| rocketstyle button | 195 → 113 | 225 → 141 | 222 → 121 |
-| attrs component | 77 → 46 | 97 → 66 | 82 → 48 |
-| `Element` | 58 → 37 | 76 → 56 | 60 → 38 |
-| `Element` with three slots | 175 → 119 | 215 → 162 | 84 → 66 |
-| `Text` | 36 → 28 | 53 → 48 | 37 → 31 |
-| `Col` | 57 → 53 | 74 → 70 | 53 → 48 |
-| Closed `Overlay` | 121 → 59 | 155 → 89 | 124 → 66 |
-| Kinetic element | 37 → 34 | 63 → 60 | 43 → 38 |
-| Dynamic `styled` element | 22 → 18 | 39 → 37 | 26 → 21 |
+| Card with 8 elements | 725 → 466 | 1,005 → 688 | 550 → 334 |
+| rocketstyle button | 194 → 118 | 215 → 136 | 221 → 118 |
+| attrs component | 74 → 45 | 84 → 56 | 80 → 47 |
+| `Element` | 56 → 36 | 66 → 47 | 58 → 37 |
+| `Element` with three slots | 175 → 120 | 211 → 160 | 81 → 65 |
+| `Text` | 34 → 28 | 43 → 39 | 32 → 28 |
+| `Col` | 55 → 51 | 64 → 61 | 52 → 46 |
+| Closed `Overlay` | 122 → 61 | 142 → 80 | 124 → 66 |
+| Kinetic element | 37 → 33 | 51 → 48 | 40 → 36 |
+| Dynamic `styled` element | 21 → 18 | 32 → 31 | 23 → 20 |

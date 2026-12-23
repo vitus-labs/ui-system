@@ -12,7 +12,13 @@
  * render: keep the number of hooks low.
  */
 import { context } from '@vitus-labs/core'
-import { useContext, useEffect, useRef, useState } from 'react'
+import {
+  useContext,
+  useEffect,
+  useInsertionEffect,
+  useRef,
+  useState,
+} from 'react'
 import useIsomorphicLayoutEffect from '~/useIsomorphicLayoutEffect'
 import Provider, { useOverlayContext } from './context'
 import createOverlay, { type OverlayInstance } from './createOverlay'
@@ -194,7 +200,7 @@ const useOverlay = ({
   })
   const overlay = ref.current
   const { triggerRef, contentRef, showContent, hideContent } = overlay
-  overlay.latest = {
+  const latest = {
     active,
     isContentLoaded,
     blocked,
@@ -213,6 +219,11 @@ const useOverlay = ({
     onClose,
     parent,
   }
+  // Only what is on the page counts: React can throw a render away. Runs before
+  // every other effect.
+  useInsertionEffect(() => {
+    overlay.latest = latest
+  })
 
   // ----------------------------------------------------------------------
   // Effects: prop sync, initial positioning, lifecycle, focus management
@@ -287,6 +298,7 @@ const useOverlay = ({
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
+      overlay.throttled?.cancel()
     }
   }, [active, overlay])
 

@@ -11,7 +11,7 @@
 import { createSharedValue, render } from '@vitus-labs/core'
 import { type FC, memo } from 'react'
 import { jsx } from 'react/jsx-runtime'
-import { IS_DEVELOPMENT } from '~/utils'
+import { IS_DEVELOPMENT, isPlainCss } from '~/utils'
 import Styled from './styled'
 import type { Props } from './types'
 
@@ -27,7 +27,9 @@ type StyleProps = Pick<
 > & { extraStyles: Props['extendCss'] | undefined }
 
 // `$element` itself is the key: equal slots share one object
-const useStyles = createSharedValue((styles: StyleProps) => styles)
+const useStyles = createSharedValue((styles: StyleProps) => styles, {
+  canShare: ({ extraStyles }) => isPlainCss(extraStyles),
+})
 
 const Component: FC<Partial<Props>> = ({
   contentType,

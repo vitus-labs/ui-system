@@ -57,6 +57,9 @@ type CloneAndEnhance = (
   opts: Partial<ExtendedConfiguration>,
 ) => ReturnType<typeof rocketComponent>
 
+// What `createStyledComponent` depends on
+const STYLED_KEYS = ['component', 'styled', 'styles'] as const
+
 /**
  * Clones the current configuration and merges new options, returning a fresh
  * rocketComponent.
@@ -99,8 +102,27 @@ const cloneAndEnhance: CloneAndEnhance = (defaultOpts, opts) => {
   if (opts.statics) result.statics = { ...result.statics, ...opts.statics }
   if (opts.compose) result.compose = { ...result.compose, ...opts.compose }
 
+  // Most steps change nothing about the styled component: keep it
+  if (STYLED_KEYS.some((key) => result[key] !== defaultOpts[key]))
+    result.styledComponent = undefined
+
   return rocketComponent(result as Parameters<typeof rocketComponent>[0])
 }
+
+// Static rules enter the sheet here, so their order is the order in which
+// components are defined: styles defined later win over the ones they extend.
+// `boost` doubles the class selector (.vl-abc.vl-abc), so these styles always
+// override the ones of an inner library component.
+const createStyledComponent = ({
+  component,
+  styled,
+  styles,
+}: Configuration & { component: any }): ElementType =>
+  (component.IS_ROCKETSTYLE ?? styled !== true)
+    ? component
+    : config.styled(component, { boost: true })`
+          ${calculateStyles(styles)};
+        `
 
 // --------------------------------------------------------
 // styleComponent
@@ -110,33 +132,20 @@ const cloneAndEnhance: CloneAndEnhance = (defaultOpts, opts) => {
 // or styles can be extended via its statics
 // --------------------------------------------------------
 /**
- * Builds what a component renders: styled component, theme lookups and HOCs.
- * Runs on the first render, not when the component is defined: every call in a
- * chain defines a component, and only the last one is ever rendered.
+ * Builds what a component renders: theme lookups and HOCs around the styled
+ * component. Runs on the first render, not when the component is defined: every
+ * call in a chain defines a component, and only the last one is ever rendered.
  */
 const createImplementation = (
   options: Configuration,
   componentName: string,
 ): FC<any> => {
-  const { component, styles } = options as Configuration & { component: any }
-  const { styled } = config
-
-  // create styled component with all options.styles if available
-  // boost: true doubles the class selector (.vl-abc.vl-abc) so rocketstyle
-  // wrapper styles always override inner library component styles
-  const STYLED_COMPONENT =
-    (component.IS_ROCKETSTYLE ?? options.styled !== true)
-      ? component
-      : styled(component, { boost: true })`
-          ${calculateStyles(styles)};
-        `
-
   // --------------------------------------------------------
   // COMPONENT - Final component to be rendered
   // --------------------------------------------------------
-  const RenderComponent = options.provider
-    ? createLocalProvider(STYLED_COMPONENT)
-    : STYLED_COMPONENT
+  const RenderComponent: ElementType = options.provider
+    ? createLocalProvider(options.styledComponent)
+    : options.styledComponent
 
   // --------------------------------------------------------
   // THEME - calculated once per theme, mode and combination of styling props
@@ -264,7 +273,10 @@ const createImplementation = (
 // @ts-expect-error — `RocketComponent` is mutually recursive with the chain
 // methods built up by `cloneAndEnhance`. The impl returns the right runtime
 // shape but TS can't prove the structural equality of the recursive generics.
-const rocketComponent: RocketComponent = (options) => {
+const rocketComponent: RocketComponent = (opts) => {
+  const options: Configuration<any> = opts.styledComponent
+    ? opts
+    : { ...opts, styledComponent: createStyledComponent(opts) }
   const componentName =
     options.name ?? options.component.displayName ?? options.component.name
 

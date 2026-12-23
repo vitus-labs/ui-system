@@ -52,3 +52,6 @@ export const resolveWrapperAxes = <D, X, Y>(
     wrapperAlignY: alignY,
   }
 }
+
+export const isNumber = (value: unknown): boolean =>
+  typeof value === 'number' || typeof value === 'bigint'

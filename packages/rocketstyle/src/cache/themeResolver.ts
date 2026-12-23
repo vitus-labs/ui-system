@@ -155,6 +155,11 @@ const createThemeResolver = (options: Configuration) => {
       props: pickStyledAttrs(props, entry.keywords),
       dimensions: entry.dimensions,
     })
+    // The state is shared, a list in the props belongs to the consumer
+    for (const key in rocketstate) {
+      const value = rocketstate[key]
+      if (Array.isArray(value)) rocketstate[key] = [...value]
+    }
     node.state = {
       rocketstate,
       plain: { ...rocketstate, pseudo: {} },

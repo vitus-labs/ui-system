@@ -1,3 +1,4 @@
+import { throttle } from '@vitus-labs/core'
 import { value } from '@vitus-labs/unistyle'
 import {
   type Align,
@@ -9,7 +10,7 @@ import {
   processVisibilityEvent,
 } from './positionMath'
 
-// The props and state of the last render, for handlers that run later.
+// The props and state on the page, for handlers that run later.
 type Latest = {
   active: boolean
   isContentLoaded: boolean
@@ -38,6 +39,27 @@ type Setters = {
   setInnerAlignY: (align: AlignY) => void
 }
 
+// Both handlers that follow a scroll or resize, at most once per `delay`.
+export const throttleHandlers = (
+  handlers: {
+    updatePosition: () => void
+    handleVisibility: (e: Event) => void
+  },
+  delay: number,
+) => {
+  const updatePosition = throttle(handlers.updatePosition, delay)
+  const handleVisibility = throttle(handlers.handleVisibility, delay)
+  return {
+    delay,
+    updatePosition,
+    handleVisibility,
+    cancel: () => {
+      updatePosition.cancel()
+      handleVisibility.cancel()
+    },
+  }
+}
+
 const isInside = (node: HTMLElement | null, e: Event): boolean => {
   const target = e?.target as Element | null
   return !!(node && target && (node === target || node.contains(target)))
@@ -57,7 +79,7 @@ const setSide = (
 
 // Everything of one overlay that isn't React state: its refs and its handlers.
 // Created once per overlay, so no handler ever changes and none needs a hook
-// of its own. They read `latest`, which every render replaces.
+// of its own. They read `latest`, which every commit replaces.
 const createOverlay = (setters: Setters) => {
   const { setActive, setBlockedCount, setContentLoaded } = setters
   const triggerRef: { current: HTMLElement | null } = { current: null }
@@ -74,6 +96,8 @@ const createOverlay = (setters: Setters) => {
     wasActive: false,
     // The last press while open was outside of trigger and content.
     dismissedOutside: false,
+    // While open: see `useScrollReposition`.
+    throttled: null as ReturnType<typeof throttleHandlers> | null,
     // The click that opened the content.
     openingClick: null as Event | null,
     triggerRef,

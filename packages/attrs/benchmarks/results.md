@@ -18,7 +18,7 @@ Fastest tick in milliseconds, jsdom, Bun 1.5.0, 2026-12-23.
 
 | Scenario | 2.10.2 | 2.11.0 |
 |---|---:|---:|
-| mount-rich ×100 | 0.206 | 0.190 |
-| mount-lean ×100 (no `.attrs()`) | 0.144 | 0.130 |
-| reupdate-stable ×50 | 1.667 | 1.119 |
-| reupdate-churn ×50 | 6.255 | 4.962 |
+| mount-rich ×100 | 0.194 | 0.194 |
+| mount-lean ×100 (no `.attrs()`) | 0.140 | 0.131 |
+| reupdate-stable ×50 | 1.690 | 1.092 |
+| reupdate-churn ×50 | 5.900 | 4.905 |

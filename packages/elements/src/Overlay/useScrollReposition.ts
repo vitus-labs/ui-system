@@ -1,6 +1,5 @@
-import { throttle } from '@vitus-labs/core'
 import { useEffect } from 'react'
-import type { OverlayInstance } from './createOverlay'
+import { type OverlayInstance, throttleHandlers } from './createOverlay'
 
 type Config = {
   overlay: OverlayInstance
@@ -27,8 +26,13 @@ const useScrollReposition = ({
   useEffect(() => {
     if (!active) return undefined
 
-    const updatePosition = throttle(overlay.updatePosition, throttleDelay)
-    const handleVisibility = throttle(overlay.handleVisibility, throttleDelay)
+    // Kept when `parentContainer` or `closeOn` changes, a call can be waiting.
+    // `useOverlay` cancels it when the overlay closes.
+    if (overlay.throttled?.delay !== throttleDelay) {
+      overlay.throttled?.cancel()
+      overlay.throttled = throttleHandlers(overlay, throttleDelay)
+    }
+    const { updatePosition, handleVisibility } = overlay.throttled
     const onResize = () => updatePosition()
     const onScroll = (e: Event) => {
       updatePosition()
@@ -46,8 +50,6 @@ const useScrollReposition = ({
     if (locked) locked.style.overflow = 'hidden'
 
     return () => {
-      updatePosition.cancel()
-      handleVisibility.cancel()
       window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', onScroll)
       parentContainer?.removeEventListener('scroll', onScroll)

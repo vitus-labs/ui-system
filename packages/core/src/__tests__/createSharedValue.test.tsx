@@ -29,7 +29,7 @@ describe('createSharedValue', () => {
 
   it('keeps the value of an instance when others push it out', () => {
     const create = vi.fn(({ n }: { n: number }) => ({ n }))
-    const useValue = createSharedValue(create, 2)
+    const useValue = createSharedValue(create, { size: 2 })
     const mine = renderHook(() => useValue({ n: 0 }))
     const before = mine.result.current
     for (let n = 1; n < 6; n++) renderHook(() => useValue({ n }))
@@ -37,6 +37,17 @@ describe('createSharedValue', () => {
     expect(mine.result.current).toBe(before)
     expect(create).toHaveBeenCalledTimes(6)
     // out of the recent ones: a new instance makes its own
+    expect(renderHook(() => useValue({ n: 0 })).result.current).not.toBe(before)
+  })
+
+  it('keeps a key that can not be shared with its instance', () => {
+    const useValue = createSharedValue(({ n }: { n: number }) => ({ n }), {
+      canShare: ({ n }) => n > 0,
+    })
+    const first = renderHook(() => useValue({ n: 0 }))
+    const before = first.result.current
+    first.rerender()
+    expect(first.result.current).toBe(before)
     expect(renderHook(() => useValue({ n: 0 })).result.current).not.toBe(before)
   })
 })

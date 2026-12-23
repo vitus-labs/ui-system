@@ -9,7 +9,7 @@
 import { createSharedValue } from '@vitus-labs/core'
 import type { ReactNode } from 'react'
 import { jsx } from 'react/jsx-runtime'
-import { IS_DEVELOPMENT } from '~/utils'
+import { IS_DEVELOPMENT, isPlainCss } from '~/utils'
 import Styled from './styled'
 import type { Props } from './types'
 import { isWebFixNeeded } from './utils'
@@ -37,6 +37,7 @@ const useStyles = createSharedValue(
           outer: { block, direction, alignX, alignY, extraStyles: extendCss },
           inner: null,
         },
+  { canShare: ({ extendCss }) => isPlainCss(extendCss) },
 )
 
 // `props` is what the DOM element gets, `ref` included. It is changed here.

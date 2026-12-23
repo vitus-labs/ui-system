@@ -3,11 +3,13 @@
  * all of its instances (2026-12 performance work).
  */
 import { fireEvent, render, screen } from '@testing-library/react'
+import { styled } from '@vitus-labs/styler'
 import createThemeResolver from '../cache/themeResolver'
 import { Provider } from '../index'
 import rocketstyle from '../init'
 
 const theme = { rootSize: 16, color: 'red' }
+const Host = (p: any) => <i className={p.className} />
 const wrapper = ({ children }: any) => (
   <Provider theme={theme}>{children}</Provider>
 )
@@ -189,14 +191,13 @@ describe('renders', () => {
     expect(renders).toEqual(['a', 'a'])
   })
 
-  it('runs `.styles()` of a component that is rendered, once', () => {
+  it('runs `.styles()` where it is chained, not again for later calls', () => {
     const styles = vi.fn((css: any) => css`color: red;`)
-    const Base = rocketstyle()({
-      name: 'Styled',
-      component: (p: any) => <i className={p.className} />,
-    }).styles(styles as any)
+    const Base = rocketstyle()({ name: 'Styled', component: Host }).styles(
+      styles as any,
+    )
+    expect(styles).toHaveBeenCalledTimes(1)
     const Comp: any = Base.theme({ a: 1 }).states({ b: { a: 2 } })
-    expect(styles).not.toHaveBeenCalled()
     const { container } = render(
       <>
         <Comp />
@@ -206,5 +207,53 @@ describe('renders', () => {
     )
     expect(styles).toHaveBeenCalledTimes(1)
     expect(container.querySelector('i')?.className).toMatch(/^vl-/)
+  })
+
+  it('styles defined later win, also when they are rendered first', () => {
+    const Base: any = rocketstyle()({
+      name: 'Base',
+      component: Host,
+    }).styles(((css: any) => css`color: red; left: 1px;`) as any)
+    const Later: any = styled(Base, { boost: true })`color: blue; left: 2px;`
+    const { container } = render(<Later />, { wrapper })
+    const { color, left } = getComputedStyle(container.firstElementChild as any)
+    expect([color, left]).toEqual(['rgb(0, 0, 255)', '2px'])
+  })
+
+  it('restyles when the component or the styles change', () => {
+    const Base: any = rocketstyle()({ name: 'Base', component: Host }).styles(
+      ((css: any) => css`color: red;`) as any,
+    )
+    const Other: any = Base.config({
+      component: (p: any) => <b className={p.className} />,
+    })
+    const More: any = Base.styles(((css: any) => css`top: 3px;`) as any)
+    const Plain: any = Base.config({ styled: false })
+    const { container } = render(
+      <>
+        <Other />
+        <More />
+        <Plain />
+      </>,
+      { wrapper },
+    )
+    const [other, more, plain] = [...container.children] as HTMLElement[]
+    expect(other?.tagName).toBe('B')
+    expect(getComputedStyle(other as any).color).toBe('rgb(255, 0, 0)')
+    expect(getComputedStyle(more as any).top).toBe('3px')
+    expect(getComputedStyle(more as any).color).toBe('rgb(255, 0, 0)')
+    expect(plain?.className).toBe('')
+  })
+
+  it('does not share a list that belongs to the consumer', () => {
+    const { Leaf, seen } = createLeaf()
+    const Comp = create(Leaf, {
+      dimensions: { multiple: { propName: 'multiple', multi: true } },
+    }).multiple({ a: { x: 1 }, b: { y: 1 } })
+    const list = ['a']
+    render(<Comp id="one" multiple={list} />, { wrapper })
+    list.push('b')
+    render(<Comp id="two" multiple={['a']} />, { wrapper })
+    expect(seen.two.$rocketstate.multiple).toEqual(['a'])
   })
 })

@@ -11,7 +11,12 @@ import { memo, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { PKG_NAME } from '~/constants'
 import { Content, useWrapper } from '~/helpers'
 import type { VLElement } from './types'
-import { getShouldBeEmpty, isInlineElement, resolveWrapperAxes } from './utils'
+import {
+  getShouldBeEmpty,
+  isInlineElement,
+  isNumber,
+  resolveWrapperAxes,
+} from './utils'
 
 const equalize = (el: HTMLElement, direction: unknown) => {
   const beforeEl = el.firstElementChild as HTMLElement | null
@@ -139,8 +144,10 @@ const Component: VLElement = (allProps) => {
     return () => observer.disconnect()
   }, [equal, beforeContent, afterContent, direction])
 
-  // The node is only needed for measuring
-  props.ref = equal ? mergeRefs(externalRef, nodeRef) : externalRef
+  // The node is only needed for measuring. Doesn't depend on `equal`: a slot
+  // that comes or goes must not detach the consumer's ref.
+  props.ref =
+    __WEB__ && equalBeforeAfter ? mergeRefs(externalRef, nodeRef) : externalRef
 
   // --------------------------------------------------------
   // content: nothing in void elements (input, img, …), otherwise up to three
@@ -151,6 +158,16 @@ const Component: VLElement = (allProps) => {
     body = undefined
   } else if (isSimpleElement) {
     body = render(CHILDREN)
+    // An empty slot can still be a number: `afterContent={count}` shows a 0
+    if (isNumber(beforeContent) || isNumber(afterContent)) {
+      body = (
+        <>
+          {beforeContent}
+          {body}
+          {afterContent}
+        </>
+      )
+    }
   } else {
     const {
       contentCss,

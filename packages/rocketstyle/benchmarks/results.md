@@ -18,10 +18,10 @@ Fastest tick in milliseconds, jsdom, Bun 1.5.0, 2026-12-23.
 
 | Scenario | 2.10.2 | 2.11.0 |
 |---|---:|---:|
-| chain-build ×50 | 0.303 | 0.083 |
-| mount-cold ×100 | 0.257 | 0.189 |
-| reupdate-stable ×50 | 2.382 | 1.454 |
-| reupdate-churn ×50 | 9.449 | 6.103 |
-| fast-path-no-attrs-mount ×100 | 0.212 | 0.143 |
+| chain-build ×50 | 0.313 | 0.098 |
+| mount-cold ×100 | 0.269 | 0.207 |
+| reupdate-stable ×50 | 2.401 | 1.520 |
+| reupdate-churn ×50 | 9.168 | 6.215 |
+| fast-path-no-attrs-mount ×100 | 0.218 | 0.149 |
 
-`chain-build` only defines components. Since 2.11.0 the rest of the setup happens on the first render, so a component that never renders doesn't pay for it. Definition and first render together take 27–37% fewer instructions than before.
+`chain-build` only defines components. Since 2.11.0 the theme lookups and HOCs are set up on the first render, and the styled component is created again only when the component or its styles change, not for every call in a chain.
