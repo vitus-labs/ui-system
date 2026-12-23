@@ -110,11 +110,11 @@ export type MakeItResponsive = ({
 }) => (props: { theme?: Theme; [key: string]: any }) => any
 
 interface ThemeCacheEntry {
-  breakpoints: unknown
-  optimized: Record<string, Record<string, unknown>>
+  breakpoints?: unknown
+  optimized?: Record<string, Record<string, unknown>>
   // Final output keyed by the outer `theme` reference — hit when the same
   // internal AND outer theme render again (stable ThemeProvider value).
-  rendered?: WeakMap<object, unknown[]>
+  rendered?: WeakMap<object, unknown>
 }
 
 // One bucket per (styles, normalize): the output depends on both, so
@@ -125,6 +125,9 @@ interface CacheBucket {
   // outer theme → bounded LRU of content key → rendered output
   content: WeakMap<object, Map<string, unknown[]>>
 }
+
+// One object, not a new `{}` per render: the caches are keyed by identity
+const NO_THEME: Theme = {}
 
 const buckets = new WeakMap<object, Record<string, CacheBucket>>()
 
@@ -160,18 +163,13 @@ const makeItResponsive: MakeItResponsive = ({
   const bucket = getBucket(styles, normalize)
   const themeCache = bucket.themes
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot-path responsive engine — theme cache + render cache + breakpoint pipeline + optimizer dispatch all inlined per render
-  return (props) => {
-    // No rest spreads here: this runs for every element on every render, and
-    // mostly ends at a cache hit below.
-    const { theme = {} } = props
-    const internalTheme =
-      customTheme || (key === 'theme' ? undefined : props[key])
-
-    // if no theme is defined, return empty object
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: responsive engine — content cache + breakpoint pipeline + optimizer dispatch
+  const render = (internalTheme: CustomTheme, theme: Theme) => {
+    // if no theme is defined, there is nothing to render
     if (isEmpty(internalTheme)) return ''
 
-    const { breakpoints, __VITUS_LABS__ } = theme as Theme
+    let entry = themeCache.get(internalTheme)
+    const { breakpoints, __VITUS_LABS__ } = theme
 
     let globalTheme: Theme | undefined
     const renderStyles = (
@@ -184,32 +182,28 @@ const makeItResponsive: MakeItResponsive = ({
 
     // if there are no breakpoints, return just standard css
     if (isEmpty(breakpoints) || isEmpty(__VITUS_LABS__)) {
-      return css`
+      const result = css`
         ${renderStyles(internalTheme)}
       `
+      if (!entry) themeCache.set(internalTheme, (entry = {}))
+      entry.rendered ??= new WeakMap()
+      entry.rendered.set(theme, result)
+      return result
     }
 
     // biome-ignore lint/style/noNonNullAssertion: __VITUS_LABS__ global is set in unistyle Provider before any styled components render
     const { media, sortedBreakpoints } = __VITUS_LABS__!
 
     let optimizedTheme: Record<string, Record<string, unknown>>
-    let entry = themeCache.get(internalTheme)
-    const breakpointsMatch = entry?.breakpoints === sortedBreakpoints
-
-    // Full-render cache: same internal theme + same outer theme → return
-    // the previous render's output verbatim. CSS results are immutable so
-    // reusing them is safe.
-    if (entry && breakpointsMatch && entry.rendered) {
-      const memoized = entry.rendered.get(theme as object)
-      if (memoized) return memoized
-    }
+    const optimized =
+      entry?.breakpoints === sortedBreakpoints ? entry?.optimized : undefined
 
     // Identity miss → content-keyed fallback for plain-data themes. The
     // outer theme (rootSize, media, breakpoints, globalTheme) is part of
     // the key via the WeakMap level.
     let contentMap: Map<string, unknown[]> | undefined
     let ckey: string | null = null
-    if (!entry || !breakpointsMatch) {
+    if (!optimized) {
       ckey = contentKey(internalTheme)
       if (ckey !== null) {
         contentMap = bucket.content.get(theme as object)
@@ -223,10 +217,10 @@ const makeItResponsive: MakeItResponsive = ({
       }
     }
 
-    if (entry && breakpointsMatch) {
-      optimizedTheme = entry.optimized
+    if (optimized) {
+      optimizedTheme = optimized
     } else {
-      let helperTheme = internalTheme
+      let helperTheme: Record<string, unknown> = internalTheme
 
       if (normalize) {
         helperTheme = normalizeTheme({
@@ -294,8 +288,9 @@ const makeItResponsive: MakeItResponsive = ({
 
     // Memoize the final rendered output by outer theme reference. Stable
     // theme + stable internal theme => future renders return immediately.
-    if (!entry.rendered) entry.rendered = new WeakMap()
-    entry.rendered.set(theme as object, result)
+    entry ??= {}
+    entry.rendered ??= new WeakMap()
+    entry.rendered.set(theme, result)
 
     if (ckey !== null) {
       if (!contentMap) {
@@ -309,6 +304,21 @@ const makeItResponsive: MakeItResponsive = ({
     }
 
     return result
+  }
+
+  // Runs for every element on every render and mostly ends right here: same
+  // internal theme + same outer theme → the previous output verbatim (CSS
+  // results are immutable). Kept apart from `render`, whose closures would
+  // otherwise be created on every call.
+  return (props) => {
+    const internalTheme =
+      customTheme || (key === 'theme' ? undefined : props[key])
+    if (!internalTheme) return ''
+    const theme: Theme = props.theme ?? NO_THEME
+    return (
+      themeCache.get(internalTheme)?.rendered?.get(theme) ??
+      render(internalTheme, theme)
+    )
   }
 }
 

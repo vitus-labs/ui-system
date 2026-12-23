@@ -1,9 +1,8 @@
-import { act, render, renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { context } from '../context/context'
 import { LocalProvider, useLocalContext } from '../context/localContext'
 import usePseudoState from '../hooks/usePseudoState'
-import useRocketstyleRef from '../hooks/useRef'
 import useThemeAttrs from '../hooks/useTheme'
 
 describe('usePseudoState', () => {
@@ -108,55 +107,6 @@ describe('usePseudoState', () => {
     expect(onMouseUp).toHaveBeenCalledWith(mockEvent)
     expect(onFocus).toHaveBeenCalledWith(mockEvent)
     expect(onBlur).toHaveBeenCalledWith(mockEvent)
-  })
-})
-
-describe('useRocketstyleRef', () => {
-  // Rendered through React, which decides when refs attach and detach
-  const Probe = (props: { tag?: 'div' | 'button'; own?: any; hoc?: any }) => {
-    const ref = useRocketstyleRef({
-      $rocketstyleRef: props.own,
-      ref: props.hoc,
-    })
-    const Tag = props.tag ?? 'div'
-    return <Tag ref={ref as any} />
-  }
-
-  it('delivers the node to both forwarded refs, also after a remount', () => {
-    const own = { current: null as Element | null }
-    const hoc = vi.fn()
-    const { container, rerender, unmount } = render(
-      <Probe own={own} hoc={hoc} />,
-    )
-    expect(own.current).toBe(container.firstChild)
-    expect(hoc).toHaveBeenLastCalledWith(container.firstChild)
-    rerender(<Probe tag="button" own={own} hoc={hoc} />)
-    expect(own.current?.tagName).toBe('BUTTON')
-    expect(hoc).toHaveBeenLastCalledWith(container.firstChild)
-    unmount()
-    expect(own.current).toBeNull()
-    expect(hoc).toHaveBeenLastCalledWith(null)
-  })
-
-  it.each([
-    ['alone', undefined],
-    ['next to a ref from a composed HOC', { current: null }],
-  ])('runs the cleanup of a React 19 ref callback %s', (_, hoc) => {
-    const cleanup = vi.fn()
-    const own = vi.fn(() => cleanup)
-    const { unmount } = render(<Probe own={own} hoc={hoc} />)
-    expect(own).toHaveBeenCalledTimes(1)
-    unmount()
-    expect(cleanup).toHaveBeenCalledTimes(1)
-    expect(own).toHaveBeenCalledTimes(1)
-  })
-
-  it('passes a single ref through without wrapping it', () => {
-    const own = vi.fn()
-    const { result } = renderHook(() =>
-      useRocketstyleRef({ $rocketstyleRef: own, ref: undefined }),
-    )
-    expect(result.current).toBe(own)
   })
 })
 

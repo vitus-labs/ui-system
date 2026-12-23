@@ -1,7 +1,13 @@
-import { compose, hoistNonReactStatics, omit, pick } from '@vitus-labs/core'
+import {
+  compose,
+  hoistNonReactStatics,
+  mergeRefs,
+  omit,
+  pick,
+} from '@vitus-labs/core'
 import { memo } from 'react'
+import { jsx } from 'react/jsx-runtime'
 import { attrsHoc } from '~/hoc'
-import { useRef } from '~/hooks'
 import type {
   AttrsComponent as AttrsComponentType,
   InnerComponentProps,
@@ -70,41 +76,42 @@ const attrsComponent: InitAttrsComponent = (options) => {
     ? new Set<string>(options.filterAttrs)
     : undefined
 
-  // Build the HOC chain: attrsHoc is always first (resolves default props),
-  // followed by user-composed HOCs in reverse order (outermost wraps first).
-  const hocsFuncs = [attrsHoc(options), ...calculateHocsFuncs(options.compose)]
-
-  // The inner component receives already-computed props from the HOC chain.
-  // It handles ref merging, prop filtering, and final rendering.
-  const EnhancedComponent = ({
+  // What the rendered component gets: filtered, with both ref sources merged,
+  // so that the consumer's ref and a ref from an intermediate HOC point to the
+  // same node.
+  const getRenderProps = ({
     $attrsRef, // consumer's original ref, forwarded through attrsHoc
     ref, // ref from any intermediate HOC in the compose chain
     ...props
   }: InnerComponentProps) => {
-    // Merge both ref sources into a single internal ref so that
-    // both the consumer's ref and intermediate HOC refs point to the same node.
-    const internalRef = useRef({ $attrsRef, ref })
-    const needsRef = ref ?? $attrsRef
-
-    const baseProps = needsRef ? { ...props, ref: internalRef } : props
-    const filteredProps = filterAttrsSet
-      ? omit(baseProps, filterAttrsSet)
-      : baseProps
-
-    const finalProps =
-      process.env.NODE_ENV !== 'production'
-        ? { ...filteredProps, 'data-attrs': componentName }
-        : filteredProps
-
-    return <RenderComponent {...finalProps} />
+    const renderProps: Record<string, unknown> = filterAttrsSet
+      ? omit(props, filterAttrsSet)
+      : props
+    const mergedRef = mergeRefs($attrsRef, ref)
+    if (mergedRef) renderProps.ref = mergedRef
+    if (process.env.NODE_ENV !== 'production')
+      renderProps['data-attrs'] = componentName
+    return renderProps
   }
 
-  // Memoize the innermost component so content-equal re-renders short-circuit
-  // before walking the HOC stack. attrsHoc already stabilizes its output via
-  // useStableValue + useMemo, so a stable-prop parent render bails here.
-  const AttrsComponent: AttrsComponentType = compose(...hocsFuncs)(
-    memo(EnhancedComponent) as unknown as typeof EnhancedComponent,
-  )
+  // attrsHoc always comes first (resolves default props), followed by
+  // user-composed HOCs in reverse order (outermost wraps first). Without any,
+  // attrsHoc renders the component itself: no layer in between.
+  const hocs = calculateHocsFuncs(options.compose)
+  const AttrsComponent = (
+    hocs.length
+      ? compose(
+          attrsHoc(options),
+          ...hocs,
+        )(
+          // Memoized: attrsHoc passes the same props object on as long as they
+          // are equal, so nothing below it renders again.
+          memo((props: InnerComponentProps) =>
+            jsx(RenderComponent as ElementType, getRenderProps(props)),
+          ),
+        )
+      : attrsHoc(options, getRenderProps)(RenderComponent as ElementType)
+  ) as AttrsComponentType
 
   AttrsComponent.IS_ATTRS = true
   AttrsComponent.displayName = componentName

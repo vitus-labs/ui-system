@@ -28,17 +28,20 @@ type Definitions = Record<
   { unit?: Units; edgeCss: (side: Side) => string }
 >
 
+// React Native has no `rem`
+const SPACING = __WEB__ ? 'rem' : 'px'
+
 const definitions: Definitions = {
   inset: {
-    unit: 'rem',
+    unit: SPACING,
     edgeCss: (side) => side,
   },
   margin: {
-    unit: 'rem',
+    unit: SPACING,
     edgeCss: (side) => `margin-${side}`,
   },
   padding: {
-    unit: 'rem',
+    unit: SPACING,
     edgeCss: (side) => `padding-${side}`,
   },
   'border-width': {

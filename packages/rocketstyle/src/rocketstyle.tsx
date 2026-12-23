@@ -2,22 +2,18 @@ import {
   compose,
   config,
   hoistNonReactStatics,
-  omit,
+  mergeRefs,
   pick,
   render,
 } from '@vitus-labs/core'
-import { memo, useMemo, useRef as useReactRef } from 'react'
-import { LocalThemeManager } from '~/cache'
-import {
-  CONFIG_KEYS,
-  PSEUDO_AND_META_KEYS,
-  PSEUDO_KEYS,
-  STYLING_KEYS,
-} from '~/constants'
+import { type FC, memo } from 'react'
+import { jsx } from 'react/jsx-runtime'
+import { createThemeResolver, OMIT, PSEUDO, STYLING, step } from '~/cache'
+import { CONFIG_KEYS, STYLING_KEYS } from '~/constants'
 import createLocalProvider from '~/context/createLocalProvider'
 import { useLocalContext } from '~/context/localContext'
 import { rocketstyleAttrsHoc } from '~/hoc'
-import { useRef, useTheme } from '~/hooks'
+import { useTheme } from '~/hooks'
 import type {
   Configuration,
   ExtendedConfiguration,
@@ -29,16 +25,8 @@ import type {
 } from '~/types/rocketstyle'
 import type { ThemeModeKeys } from '~/types/theme'
 import type { ElementType, TObj } from '~/types/utils'
-import {
-  calculateChainOptions,
-  calculateStylingAttrs,
-  pickStyledAttrs,
-} from '~/utils/attrs'
-import {
-  chainOptions,
-  chainOrOptions,
-  chainReservedKeyOptions,
-} from '~/utils/chaining'
+import { calculateChainOptions } from '~/utils/attrs'
+import { chainOptions } from '~/utils/chaining'
 import { calculateHocsFuncs } from '~/utils/compose'
 import { getDimensionsMap } from '~/utils/dimensions'
 import {
@@ -46,12 +34,7 @@ import {
   createStaticsEnhancers,
 } from '~/utils/statics'
 import { calculateStyles } from '~/utils/styles'
-import {
-  getDimensionThemes,
-  getTheme,
-  getThemeByMode,
-  getThemeFromChain,
-} from '~/utils/theme'
+import { getDimensionThemes } from '~/utils/theme'
 
 /**
  * Core rocketstyle component factory. Creates a fully-featured React component
@@ -61,36 +44,7 @@ import {
  * @module rocketstyle
  */
 
-const arraysEqual = (a: unknown[], b: unknown[]): boolean => {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false
-  }
-  return true
-}
-
-const isShallowEqualRocketstate = (
-  a: Record<string, unknown> | null | undefined,
-  b: Record<string, unknown> | null | undefined,
-): boolean => {
-  if (a === b) return true
-  if (!a || !b) return false
-  // Two for-in scans replace `Object.keys(a)` + `Object.keys(b)` — fires on
-  // every rocketstyle render, so dropping the two transient string arrays
-  // is meaningful even though both still walk every key.
-  let aCount = 0
-  for (const k in a) {
-    aCount++
-    const av = a[k]
-    const bv = b[k]
-    if (av === bv) continue
-    if (Array.isArray(av) && Array.isArray(bv) && arraysEqual(av, bv)) continue
-    return false
-  }
-  let bCount = 0
-  for (const _ in b) bCount++
-  return aCount === bCount
-}
+const noParentState = (_consumer: unknown): undefined => undefined
 
 // --------------------------------------------------------
 // cloneAndEnhance
@@ -102,6 +56,9 @@ type CloneAndEnhance = (
   defaultOpts: Configuration,
   opts: Partial<ExtendedConfiguration>,
 ) => ReturnType<typeof rocketComponent>
+
+// What `createStyledComponent` depends on
+const STYLED_KEYS = ['component', 'styled', 'styles'] as const
 
 /**
  * Clones the current configuration and merges new options, returning a fresh
@@ -117,32 +74,55 @@ type CloneAndEnhance = (
  *   const NewBtn = Button.config({ component: 'a' }).attrs(sharedAttrs)
  */
 const cloneAndEnhance: CloneAndEnhance = (defaultOpts, opts) => {
-  const componentChanged =
-    opts.component != null && opts.component !== defaultOpts.component
+  // Every call in a chain comes here, so only what `opts` brings is new. The
+  // rest is shared with the previous step: options are never mutated.
+  const result: Record<string, any> = { ...defaultOpts }
 
-  return rocketComponent({
-    ...defaultOpts,
-    attrs: componentChanged
-      ? chainOptions(opts.attrs, [])
-      : chainOptions(opts.attrs, defaultOpts.attrs),
-    filterAttrs: componentChanged
-      ? [...(opts.filterAttrs ?? [])]
-      : [...(defaultOpts.filterAttrs ?? []), ...(opts.filterAttrs ?? [])],
-    priorityAttrs: componentChanged
-      ? chainOptions(opts.priorityAttrs, [])
-      : chainOptions(opts.priorityAttrs, defaultOpts.priorityAttrs),
-    statics: { ...defaultOpts.statics, ...opts.statics },
-    compose: componentChanged
-      ? { ...opts.compose }
-      : { ...defaultOpts.compose, ...opts.compose },
-    ...chainOrOptions(CONFIG_KEYS, opts, defaultOpts),
-    ...chainReservedKeyOptions(
-      [...defaultOpts.dimensionKeys, ...STYLING_KEYS],
-      opts,
-      defaultOpts,
-    ),
-  } as Parameters<typeof rocketComponent>[0])
+  if (opts.component != null && opts.component !== defaultOpts.component) {
+    result.attrs = []
+    result.priorityAttrs = []
+    result.filterAttrs = []
+    result.compose = {}
+  }
+
+  for (const key of CONFIG_KEYS) {
+    if (opts[key] !== undefined) result[key] = opts[key]
+  }
+  for (const key in opts) {
+    if (
+      key === 'attrs' ||
+      key === 'priorityAttrs' ||
+      STYLING_KEYS.includes(key as (typeof STYLING_KEYS)[number]) ||
+      defaultOpts.dimensionKeys.includes(key as never)
+    )
+      result[key] = chainOptions(opts[key], result[key])
+  }
+  if (opts.filterAttrs)
+    result.filterAttrs = [...(result.filterAttrs ?? []), ...opts.filterAttrs]
+  if (opts.statics) result.statics = { ...result.statics, ...opts.statics }
+  if (opts.compose) result.compose = { ...result.compose, ...opts.compose }
+
+  // Most steps change nothing about the styled component: keep it
+  if (STYLED_KEYS.some((key) => result[key] !== defaultOpts[key]))
+    result.styledComponent = undefined
+
+  return rocketComponent(result as Parameters<typeof rocketComponent>[0])
 }
+
+// Static rules enter the sheet here, so their order is the order in which
+// components are defined: styles defined later win over the ones they extend.
+// `boost` doubles the class selector (.vl-abc.vl-abc), so these styles always
+// override the ones of an inner library component.
+const createStyledComponent = ({
+  component,
+  styled,
+  styles,
+}: Configuration & { component: any }): ElementType =>
+  (component.IS_ROCKETSTYLE ?? styled !== true)
+    ? component
+    : config.styled(component, { boost: true })`
+          ${calculateStyles(styles)};
+        `
 
 // --------------------------------------------------------
 // styleComponent
@@ -152,49 +132,30 @@ const cloneAndEnhance: CloneAndEnhance = (defaultOpts, opts) => {
 // or styles can be extended via its statics
 // --------------------------------------------------------
 /**
- * Builds the final renderable React component with theme resolution,
- * dimension mapping, pseudo-state context, HOC composition, and
- * chainable static enhancers attached to the returned component.
+ * Builds what a component renders: theme lookups and HOCs around the styled
+ * component. Runs on the first render, not when the component is defined: every
+ * call in a chain defines a component, and only the last one is ever rendered.
  */
-// @ts-expect-error — `RocketComponent` is mutually recursive with the chain
-// methods built up by `cloneAndEnhance`. The impl returns the right runtime
-// shape but TS can't prove the structural equality of the recursive generics.
-const rocketComponent: RocketComponent = (options) => {
-  // Hoist factory-stable values to outer-scope locals so the inner component's
-  // useMemo deps reference clearly-stable closure variables (no member access),
-  // which both biome CLI and IDE-bound rule engines agree don't need re-listing.
-  const { component, styles, transformKeys } = options
-  const { styled } = config
-
-  const _calculateStylingAttrs = calculateStylingAttrs({
-    multiKeys: options.multiKeys,
-    useBooleans: options.useBooleans,
-  })
-
-  const componentName =
-    options.name ?? options.component.displayName ?? options.component.name
-
-  // create styled component with all options.styles if available
-  // boost: true doubles the class selector (.vl-abc.vl-abc) so rocketstyle
-  // wrapper styles always override inner library component styles
-  const STYLED_COMPONENT =
-    (component.IS_ROCKETSTYLE ?? options.styled !== true)
-      ? component
-      : styled(component, { boost: true })`
-          ${calculateStyles(styles)};
-        `
-
+const createImplementation = (
+  options: Configuration,
+  componentName: string,
+): FC<any> => {
   // --------------------------------------------------------
   // COMPONENT - Final component to be rendered
   // --------------------------------------------------------
-  const RenderComponent = options.provider
-    ? createLocalProvider(STYLED_COMPONENT)
-    : STYLED_COMPONENT
+  const RenderComponent: ElementType = options.provider
+    ? createLocalProvider(options.styledComponent)
+    : options.styledComponent
 
   // --------------------------------------------------------
-  // THEME - Cached & Calculated theme(s)
+  // THEME - calculated once per theme, mode and combination of styling props
   // --------------------------------------------------------
-  const ThemeManager = new LocalThemeManager()
+  const { getEntry, getState } = createThemeResolver(options)
+
+  // Without a consumer the parent's pseudo state is not used, so don't
+  // subscribe to it: every hover would re-render the component. Fixed per
+  // component, the order of hooks never changes.
+  const useParentState = options.consumer ? useLocalContext : noParentState
 
   // --------------------------------------------------------
   // COMPOSE - high-order components
@@ -208,217 +169,71 @@ const rocketComponent: RocketComponent = (options) => {
   // ENHANCED COMPONENT (returned component)
   // --------------------------------------------------------
   // .attrs() chaining option is calculated in HOC and passed as props already
-  const EnhancedComponent = ({
-    $rocketstyleRef, // it's forwarded from HOC which is always on top of all hocs
-    ref,
-    ...props
-  }: InnerComponentProps) => {
+  const EnhancedComponent = (allProps: InnerComponentProps) => {
     // --------------------------------------------------
     // handle refs
     // (1) one is passed from inner HOC - $rocketstyleRef
     // (2) second one is used to be used directly (e.g. inside hocs)
     // --------------------------------------------------
-    const internalRef = useRef({ $rocketstyleRef, ref })
+    const ref = mergeRefs(allProps.$rocketstyleRef, allProps.ref)
 
     // --------------------------------------------------
     // hover - focus - pressed state passed via context from parent component
     // --------------------------------------------------
-    const localCtx = useLocalContext(options.consumer)
+    const parentState = useParentState(options.consumer)
 
     // --------------------------------------------------
     // general theme and theme mode dark / light passed in context
     // --------------------------------------------------
     const { theme, mode } = useTheme(options)
+    const entry = getEntry(theme, mode)
 
     // --------------------------------------------------
-    // calculate themes for all defined styling dimensions
-    // .theme(...) + defined dimensions like .states(...), .sizes(...), etc.
+    // One walk over the props (merged styling from context first, then what is
+    // passed to the component, `.attrs()` included). It
+    // (1) passes on everything but styling props,
+    // (2) collects the pseudo state (never from context: it has its own), and
+    // (3) finds the state the styling props select.
     // --------------------------------------------------
+    const props: Record<string, any> = parentState
+      ? { ...parentState, ...allProps }
+      : allProps
+    const finalProps: Record<string, any> = {}
+    let pseudo: Record<string, any> | undefined = props.pseudo
+    let ownPseudo: Record<string, any> | undefined
+    let node = entry.root
 
-    // --------------------------------------------------
-    // BASE / DEFAULT THEME Object
-    // --------------------------------------------------
-    const baseTheme = useMemo(
-      () => {
-        const helper = ThemeManager.baseTheme
-
-        if (!helper.has(theme)) {
-          helper.set(theme, getThemeFromChain(options.theme, theme))
-        }
-
-        return helper.get(theme)
-      },
-      // recalculate this only when theme mode changes dark / light
-      [theme],
-    )
-
-    // --------------------------------------------------
-    // DIMENSION(S) THEMES Object
-    // --------------------------------------------------
-    const themes = useMemo(
-      () => {
-        const helper = ThemeManager.dimensionsThemes
-
-        if (!helper.has(theme)) {
-          helper.set(theme, getDimensionThemes(theme, options))
-        }
-
-        return helper.get(theme)
-      },
-      // recalculate this only when theme object changes
-      [theme],
-    )
-
-    // --------------------------------------------------
-    // BASE / DEFAULT MODE THEME Object
-    // --------------------------------------------------
-    const currentModeBaseTheme = useMemo(
-      () => {
-        const helper = ThemeManager.modeBaseTheme[mode]
-
-        if (!helper.has(baseTheme)) {
-          helper.set(baseTheme, getThemeByMode(baseTheme, mode))
-        }
-
-        return helper.get(baseTheme)
-      },
-      // recalculate this only when theme mode changes dark / light
-      [mode, baseTheme],
-    )
-
-    // --------------------------------------------------
-    // DIMENSION(S) MODE THEMES Object
-    // --------------------------------------------------
-    const currentModeThemes = useMemo(
-      () => {
-        const helper = ThemeManager.modeDimensionTheme[mode]
-
-        if (!helper.has(themes)) {
-          helper.set(themes, getThemeByMode(themes, mode))
-        }
-
-        return helper.get(themes)
-      },
-      // recalculate this only when theme mode changes dark / light
-      [mode, themes],
-    )
-
-    // --------------------------------------------------
-    // calculate reserved Keys defined in dimensions as styling keys
-    // there is no need to calculate this each time - keys are based on
-    // dimensions definitions. Cached per `themes` object in the component's
-    // ThemeManager (all instances share it), so mounting N instances builds
-    // the dimensions map, key list and omit Set once instead of N times.
-    // The omit Set merges RESERVED keys + PSEUDO_KEYS + options.filterAttrs
-    // (all fixed per component config) and is consumed by `omit` directly.
-    // --------------------------------------------------
-    const {
-      keysMap: dimensions,
-      keywords: reservedPropNames,
-      reservedKeys: RESERVED_STYLING_PROPS_KEYS,
-      omitKeysSet,
-    } = useMemo(() => {
-      const helper = ThemeManager.dimensionsMap
-      let entry = helper.get(themes)
-      if (!entry) {
-        const { keysMap, keywords } = getDimensionsMap({
-          themes,
-          useBooleans: options.useBooleans,
-        })
-        const reservedKeys = Object.keys(keywords)
-        entry = {
-          keysMap,
-          keywords,
-          reservedKeys,
-          omitKeysSet: new Set<string>([
-            ...reservedKeys,
-            ...PSEUDO_KEYS,
-            ...options.filterAttrs,
-          ]),
-        }
-        helper.set(themes, entry)
+    for (const key in props) {
+      const value = props[key]
+      const flags = entry.flags.get(key)
+      if (flags === undefined) {
+        finalProps[key] = value
+        continue
       }
-      return entry
-    }, [themes])
-
-    // --------------------------------------------------
-    // get final props which are (latest has the highest priority):
-    // (1) merged styling from context,
-    // (2) `attrs` chaining method, and from
-    // (3) passing them directly to component
-    // --------------------------------------------------
-    const { pseudo, ...mergeProps } = {
-      ...localCtx,
-      ...props,
+      if (flags & STYLING && value) node = step(entry, node, key, value)
+      if (flags & PSEUDO && (!parentState || Object.hasOwn(allProps, key))) {
+        ownPseudo ??= {}
+        ownPseudo[key] = value
+      }
+      if (!(flags & OMIT)) finalProps[key] = value
     }
+    if (ownPseudo) pseudo = { ...pseudo, ...ownPseudo }
 
-    // --------------------------------------------------
-    // pseudo rocket state
-    // calculate final component pseudo state including pseudo state
-    // from props and override by pseudo props from context
-    // --------------------------------------------------
-    const pseudoRocketstate = {
-      ...pseudo,
-      ...pick(props, PSEUDO_AND_META_KEYS as unknown as string[]),
-    }
-
-    // --------------------------------------------------
-    // rocketstate
-    // calculate final component state including pseudo state
-    // passed as $rocketstate prop
-    // --------------------------------------------------
-    const rocketstate = _calculateStylingAttrs({
-      props: pickStyledAttrs(mergeProps, reservedPropNames),
-      dimensions,
-    })
-
-    const finalRocketstate = { ...rocketstate, pseudo: pseudoRocketstate }
-
-    // --------------------------------------------------
-    // rocketstyle
-    // calculated (based on styling props) final theme which will be passed
-    // to our styled component
-    // passed as $rocketstyle prop
-    // --------------------------------------------------
-    // Content-based memoization: rocketstate is a fresh object each render
-    // but its values are usually stable. Use a ref to keep the prior identity
-    // when the values are shallow-equal, so useMemo can skip recomputation.
-    const rocketstateRef = useReactRef(rocketstate)
-    if (!isShallowEqualRocketstate(rocketstateRef.current, rocketstate)) {
-      rocketstateRef.current = rocketstate
-    }
-    const stableRocketstate = rocketstateRef.current
-
-    const rocketstyle = useMemo(
-      () =>
-        getTheme({
-          rocketstate: stableRocketstate,
-          themes: currentModeThemes,
-          baseTheme: currentModeBaseTheme,
-          transformKeys,
-          appTheme: theme,
-          mode,
-        }),
-      [stableRocketstate, currentModeThemes, currentModeBaseTheme, theme, mode],
+    const { rocketstyle, rocketstate, plain } = getState(
+      entry,
+      node,
+      props,
+      theme,
+      mode,
     )
 
     // --------------------------------------------------
-    // final props
-    // final props passed to WrappedComponent
-    // excluding: styling props
-    // including: $rocketstyle, $rocketstate
+    // state props passed to styled component only, therefore the `$` symbol
     // --------------------------------------------------
-    const finalProps: Record<string, any> = {
-      // this removes styling state from props and passes its state
-      // under rocketstate key only
-      ...omit(mergeProps, omitKeysSet),
-      // if enforced to pass styling props, we pass them directly
-      ...(options.passProps ? pick(mergeProps, options.passProps) : {}),
-      ref: (ref ?? $rocketstyleRef) ? internalRef : undefined,
-      // state props passed to styled component only, therefore the `$` symbol
-      $rocketstyle: rocketstyle,
-      $rocketstate: finalRocketstate,
-    }
+    const finalRocketstate = pseudo ? { ...rocketstate, pseudo } : plain
+    if (ref) finalProps.ref = ref
+    finalProps.$rocketstyle = rocketstyle
+    finalProps.$rocketstate = finalRocketstate
 
     // all the development stuff injected
     if (process.env.NODE_ENV !== 'production') {
@@ -429,9 +244,9 @@ const rocketComponent: RocketComponent = (options) => {
           component: componentName,
           rocketstate: finalRocketstate,
           rocketstyle,
-          dimensions,
+          dimensions: entry.dimensions,
           mode,
-          reservedPropNames: RESERVED_STYLING_PROPS_KEYS,
+          reservedPropNames: Object.keys(entry.keywords),
           filteredAttrs: options.filterAttrs,
         }
 
@@ -440,20 +255,39 @@ const rocketComponent: RocketComponent = (options) => {
       }
     }
 
-    return <RenderComponent {...finalProps} />
+    // `jsx` takes the object as it is, `<X {...finalProps} />` would copy it
+    return jsx(RenderComponent as ElementType, finalProps)
   }
 
-  // ------------------------------------------------------
-  // This will hoist and generate dynamically next static methods
-  // for all dimensions available in configuration
-  // ------------------------------------------------------
-  // Memoize the innermost component so content-equal re-renders short-circuit
-  // before walking the HOC stack. The outer chain (rocketstyleAttrsHoc +
-  // compose) already stabilizes its output via useStableValue + useMemo,
-  // so a stable-prop parent render bails at the memo boundary.
-  const RocketComponent: RocketStyleComponent = compose(...hocsFuncs)(
+  // Memoized: the attrs HOC passes the same props object on as long as they are
+  // equal, so nothing below it renders again.
+  return compose(...hocsFuncs)(
     memo(EnhancedComponent) as unknown as typeof EnhancedComponent,
   )
+}
+
+/**
+ * Builds the component users get: renders the implementation above and carries
+ * the chainable static methods.
+ */
+// @ts-expect-error — `RocketComponent` is mutually recursive with the chain
+// methods built up by `cloneAndEnhance`. The impl returns the right runtime
+// shape but TS can't prove the structural equality of the recursive generics.
+const rocketComponent: RocketComponent = (opts) => {
+  const options: Configuration<any> = opts.styledComponent
+    ? opts
+    : { ...opts, styledComponent: createStyledComponent(opts) }
+  const componentName =
+    options.name ?? options.component.displayName ?? options.component.name
+
+  // The outermost HOC is a plain function component, so it can be called
+  // directly: no layer in between, and its hooks never change.
+  let Implementation: FC<any> | undefined
+  const RocketComponent = ((props: Record<string, any>) => {
+    Implementation ??= createImplementation(options, componentName)
+    return Implementation(props)
+  }) as unknown as RocketStyleComponent
+
   RocketComponent.IS_ROCKETSTYLE = true
   RocketComponent.displayName = componentName
 

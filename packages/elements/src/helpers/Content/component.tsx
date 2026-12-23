@@ -8,12 +8,28 @@
  * via core `render()` — this lets React.memo skip re-renders when the
  * content reference is stable (common for component-type or string content).
  */
-import { render } from '@vitus-labs/core'
-import type { FC } from 'react'
-import { memo, useMemo } from 'react'
-import { IS_DEVELOPMENT } from '~/utils'
+import { createSharedValue, render } from '@vitus-labs/core'
+import { type FC, memo } from 'react'
+import { jsx } from 'react/jsx-runtime'
+import { IS_DEVELOPMENT, isPlainCss } from '~/utils'
 import Styled from './styled'
 import type { Props } from './types'
+
+type StyleProps = Pick<
+  Partial<Props>,
+  | 'contentType'
+  | 'parentDirection'
+  | 'direction'
+  | 'alignX'
+  | 'alignY'
+  | 'equalCols'
+  | 'gap'
+> & { extraStyles: Props['extendCss'] | undefined }
+
+// `$element` itself is the key: equal slots share one object
+const useStyles = createSharedValue((styles: StyleProps) => styles, {
+  canShare: ({ extraStyles }) => isPlainCss(extraStyles),
+})
 
 const Component: FC<Partial<Props>> = ({
   contentType,
@@ -26,16 +42,11 @@ const Component: FC<Partial<Props>> = ({
   gap,
   extendCss,
   children,
-  ...props
 }) => {
-  const debugProps = IS_DEVELOPMENT
-    ? {
-        'data-vl-element': contentType,
-      }
-    : {}
-
-  const stylingProps = useMemo(
-    () => ({
+  const props: Record<string, unknown> = {
+    as: tag,
+    $contentType: contentType,
+    $element: useStyles({
       contentType,
       parentDirection,
       direction,
@@ -45,29 +56,11 @@ const Component: FC<Partial<Props>> = ({
       gap,
       extraStyles: extendCss,
     }),
-    [
-      contentType,
-      parentDirection,
-      direction,
-      alignX,
-      alignY,
-      equalCols,
-      gap,
-      extendCss,
-    ],
-  )
+    children: render(children),
+  }
+  if (IS_DEVELOPMENT) props['data-vl-element'] = contentType
 
-  return (
-    <Styled
-      as={tag}
-      $contentType={contentType}
-      $element={stylingProps}
-      {...debugProps}
-      {...props}
-    >
-      {render(children)}
-    </Styled>
-  )
+  return jsx(Styled, props)
 }
 
 export default memo(Component)

@@ -245,4 +245,14 @@ describe('hoistNonReactStatics', () => {
     expect(() => hoistNonReactStatics(Target, Source)).not.toThrow()
     expect((Target as any).custom).toBe('value')
   })
+
+  it('copies the statics of a parent class, not what every function has', () => {
+    class Parent {}
+    Object.assign(Parent, { fromParent: 'value' })
+    class Source extends Parent {}
+    const Target: any = () => null
+    hoistNonReactStatics(Target, Source)
+    expect(Target.fromParent).toBe('value')
+    expect(Object.hasOwn(Target, 'call')).toBe(false)
+  })
 })

@@ -4,31 +4,25 @@
  * positioning of overlay content relative to its trigger. Supports dropdown,
  * tooltip, popover, and modal types with automatic edge-of-viewport flipping.
  *
- * Pure positioning math lives in `./positionMath`. Event-listener concerns
- * live in dedicated hooks: `./useEscapeKey`, `./useHoverListeners`,
- * `./useScrollReposition`.
+ * Pure positioning math lives in `./positionMath`, refs and handlers in
+ * `./createOverlay`. Event-listener concerns live in dedicated hooks:
+ * `./useEscapeKey`, `./useHoverListeners`, `./useScrollReposition`.
+ *
+ * Most overlays on a page are closed, and each of them runs this hook on every
+ * render: keep the number of hooks low.
  */
-import { context, throttle } from '@vitus-labs/core'
-import { value } from '@vitus-labs/unistyle'
+import { context } from '@vitus-labs/core'
 import {
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
+  useInsertionEffect,
   useRef,
   useState,
 } from 'react'
 import useIsomorphicLayoutEffect from '~/useIsomorphicLayoutEffect'
 import Provider, { useOverlayContext } from './context'
-import {
-  type Align,
-  type AlignX,
-  type AlignY,
-  computePosition,
-  type OverlayPosition,
-  type OverlayType,
-  processVisibilityEvent,
-} from './positionMath'
+import createOverlay, { type OverlayInstance } from './createOverlay'
+import type { Align, AlignX, AlignY, OverlayType } from './positionMath'
 import useEscapeKey from './useEscapeKey'
 import useFocusTrap from './useFocusTrap'
 import useHoverListeners from './useHoverListeners'
@@ -44,10 +38,28 @@ const CLICK_CLOSE_KINDS: ReadonlySet<string> = new Set([
   'clickOutsideContent',
 ])
 
-const isNodeOrChildOf = (
-  node: HTMLElement | null,
-  target: Element | null,
-): boolean => !!(node && target && (node.contains(target) || target === node))
+// Modals restore focus via `useFocusTrap`. For dropdowns/popovers, hand
+// focus back to the trigger — but only when focus was lost with the content
+// (inside it, or reset to body), and never when the user dismissed by
+// clicking outside: their focus (or lack of it) is left alone.
+const restoreFocusToTrigger = ({
+  latest: { type, openOn, closeOn },
+  triggerRef,
+  contentRef,
+}: OverlayInstance) => {
+  if (type === 'modal' || type === 'tooltip') return
+  if (openOn === 'hover' || closeOn === 'hover') return
+  const trigger = triggerRef.current
+  if (!trigger || typeof trigger.focus !== 'function') return
+  const focused = document.activeElement
+  if (
+    !focused ||
+    focused === document.body ||
+    contentRef.current?.contains(focused)
+  ) {
+    trigger.focus()
+  }
+}
 
 export type UseOverlayProps = Partial<{
   /**
@@ -170,166 +182,48 @@ const useOverlay = ({
   onClose,
 }: Partial<UseOverlayProps> = {}) => {
   const { rootSize } = useContext(context) as { rootSize: number }
-  const ctx = useOverlayContext()
+  const parent = useOverlayContext()
   const [isContentLoaded, setContentLoaded] = useState(false)
-
   const [innerAlignX, setInnerAlignX] = useState(alignX)
   const [innerAlignY, setInnerAlignY] = useState(alignY)
-
   const [blockedCount, setBlockedCount] = useState(0)
-  const blocked = blockedCount > 0
   const [active, setActive] = useState(isOpen)
+  const blocked = blockedCount > 0
 
-  const triggerRef = useRef<HTMLElement>(null)
-  const contentRef = useRef<HTMLElement>(null)
-
-  const setBlocked = useCallback(() => setBlockedCount((c) => c + 1), [])
-  const setUnblocked = useCallback(
-    () => setBlockedCount((c) => Math.max(0, c - 1)),
-    [],
-  )
-
-  const showContent = useCallback(() => setActive(true), [])
-  const hideContent = useCallback(() => setActive(false), [])
-
-  // For position: absolute, getBoundingClientRect() returns viewport-relative
-  // values but the element is positioned relative to its offsetParent.
-  // We need to subtract the offsetParent's viewport rect to get correct coords.
-  const getAncestorOffset = useCallback(() => {
-    if (position !== 'absolute' || !contentRef.current) {
-      return { top: 0, left: 0 }
-    }
-
-    const offsetParent = contentRef.current.offsetParent as HTMLElement | null
-    if (!offsetParent || offsetParent === document.body) {
-      return { top: 0, left: 0 }
-    }
-
-    const rect = offsetParent.getBoundingClientRect()
-    return { top: rect.top, left: rect.left }
-  }, [position])
-
-  const calculateContentPosition = useCallback(() => {
-    if (!active || !isContentLoaded) return {}
-
-    const result = computePosition(
-      type,
-      align,
-      alignX,
-      alignY,
-      offsetX,
-      offsetY,
-      triggerRef.current,
-      contentRef.current,
-      getAncestorOffset(),
-    )
-
-    if (result.resolvedAlignX) setInnerAlignX(result.resolvedAlignX)
-    if (result.resolvedAlignY) setInnerAlignY(result.resolvedAlignY)
-
-    return result.pos
-  }, [
-    isContentLoaded,
+  const ref = useRef<OverlayInstance>(null)
+  ref.current ??= createOverlay({
+    setActive,
+    setBlockedCount,
+    setContentLoaded,
+    setInnerAlignX,
+    setInnerAlignY,
+  })
+  const overlay = ref.current
+  const { triggerRef, contentRef, showContent, hideContent } = overlay
+  const latest = {
     active,
+    isContentLoaded,
+    blocked,
+    disabled,
+    openOn,
+    closeOn,
+    type,
+    position,
     align,
     alignX,
     alignY,
     offsetX,
     offsetY,
-    type,
-    getAncestorOffset,
-  ])
-
-  const assignContentPosition = useCallback(
-    (values: OverlayPosition = {}) => {
-      if (!contentRef.current) return
-
-      const el = contentRef.current
-      const setValue = (param?: string | number) =>
-        value(param, rootSize) as string
-
-      // Reset all directional properties first, then apply only the ones
-      // present in `values`. This prevents stale values lingering when the
-      // overlay flips direction (e.g. top→bottom leaves old `top` behind).
-      el.style.top = values.top != null ? setValue(values.top) : ''
-      el.style.bottom = values.bottom != null ? setValue(values.bottom) : ''
-      el.style.left = values.left != null ? setValue(values.left) : ''
-      el.style.right = values.right != null ? setValue(values.right) : ''
-    },
-    [rootSize],
-  )
-
-  const setContentPosition = useCallback(() => {
-    // Before measuring: in the flow the content is as wide as its container,
-    // which flipped the alignment on open and back again a frame later.
-    if (contentRef.current) contentRef.current.style.position = position
-    assignContentPosition(calculateContentPosition())
-  }, [assignContentPosition, calculateContentPosition, position])
-
-  // Stable per-ref predicates — created once, reused across every event.
-  const isTriggerOrChild = useCallback(
-    (e: Event) =>
-      isNodeOrChildOf(triggerRef.current, e?.target as Element | null),
-    [],
-  )
-  const isContentOrChild = useCallback(
-    (e: Event) =>
-      isNodeOrChildOf(contentRef.current, e?.target as Element | null),
-    [],
-  )
-
-  const handleVisibilityByEventType = useCallback(
-    (e: Event) => {
-      if (blocked || disabled) return
-      processVisibilityEvent(
-        e,
-        active,
-        openOn,
-        closeOn,
-        isTriggerOrChild,
-        isContentOrChild,
-        showContent,
-        hideContent,
-      )
-    },
-    [
-      active,
-      blocked,
-      disabled,
-      openOn,
-      closeOn,
-      hideContent,
-      showContent,
-      isTriggerOrChild,
-      isContentOrChild,
-    ],
-  )
-
-  // Use refs to avoid stale closures in throttled callbacks.
-  // The throttled wrappers are stable (only recreated if throttleDelay changes),
-  // but always call the latest version of the underlying function via the ref.
-  const latestSetContentPosition = useRef(setContentPosition)
-  latestSetContentPosition.current = setContentPosition
-
-  const latestHandleVisibility = useRef(handleVisibilityByEventType)
-  latestHandleVisibility.current = handleVisibilityByEventType
-
-  const handleContentPosition = useMemo(
-    () => throttle(() => latestSetContentPosition.current(), throttleDelay),
-    [throttleDelay],
-  )
-
-  // Stable click handler — uses ref so the window listener is never re-attached.
-  const handleClick = useCallback(
-    (e: Event) => latestHandleVisibility.current(e),
-    [],
-  )
-
-  const handleVisibility = useMemo(
-    () =>
-      throttle((e: Event) => latestHandleVisibility.current(e), throttleDelay),
-    [throttleDelay],
-  )
+    rootSize,
+    onOpen,
+    onClose,
+    parent,
+  }
+  // Only what is on the page counts: React can throw a render away. Runs before
+  // every other effect.
+  useInsertionEffect(() => {
+    overlay.latest = latest
+  })
 
   // ----------------------------------------------------------------------
   // Effects: prop sync, initial positioning, lifecycle, focus management
@@ -338,8 +232,8 @@ const useOverlay = ({
   useEffect(() => {
     setInnerAlignX(alignX)
     setInnerAlignY(alignY)
-    if (disabled) hideContent()
-  }, [disabled, alignX, alignY, hideContent])
+    if (disabled) setActive(false)
+  }, [disabled, alignX, alignY])
 
   // Layout effect: position before paint so content never flashes at its
   // default (unpositioned) location.
@@ -349,101 +243,74 @@ const useOverlay = ({
     // First call positions immediately; the rAF callback re-measures after
     // the browser has had a chance to reflow, catching any geometry changes
     // caused by the initial positioning (e.g. content becoming visible).
-    setContentPosition()
-    const rafId = requestAnimationFrame(() => setContentPosition())
+    overlay.updatePosition()
+    const rafId = requestAnimationFrame(overlay.updatePosition)
     return () => cancelAnimationFrame(rafId)
-  }, [active, isContentLoaded, setContentPosition])
+  }, [
+    active,
+    isContentLoaded,
+    type,
+    position,
+    align,
+    alignX,
+    alignY,
+    offsetX,
+    offsetY,
+    rootSize,
+  ])
 
-  // Ref-capture lifecycle callbacks — consumers typically pass inline arrows,
-  // so including them in the dep array re-runs the effect every parent render
-  // and fires spurious `onClose`/`setUnblocked` cleanup while the overlay
-  // is still open.
-  const latestOnOpen = useRef(onOpen)
-  latestOnOpen.current = onOpen
-  const latestOnClose = useRef(onClose)
-  latestOnClose.current = onClose
-
-  // Context is read through a ref so a parent's context identity change
-  // (e.g. `blocked` flipping) never re-runs the transition effect.
-  const ctxRef = useRef(ctx)
-  ctxRef.current = ctx
-  const typeRef = useRef(type)
-  typeRef.current = type
-  const hoverRef = useRef(openOn === 'hover' || closeOn === 'hover')
-  hoverRef.current = openOn === 'hover' || closeOn === 'hover'
-
-  // Whether the last pointerdown while open landed outside trigger + content
-  // (i.e. the user dismissed by clicking elsewhere). Tracked explicitly
-  // because Safari doesn't focus clicked buttons, so `activeElement` alone
-  // can't tell "clicked another control" from "focus was lost".
-  const pointerOutsideRef = useRef(false)
+  // Callbacks and context are read from `latest`: consumers typically pass
+  // inline arrows, and the parent's context changes when it gets blocked.
+  // Neither may end this effect while the overlay is still open.
   useEffect(() => {
-    if (!active) return undefined
-    pointerOutsideRef.current = false
+    const { latest } = overlay
+    const { wasActive } = overlay
+    overlay.wasActive = active
+
+    if (!active) {
+      setContentLoaded(false)
+      if (wasActive) {
+        latest.onClose?.()
+        latest.parent.setUnblocked?.()
+        if (!overlay.dismissedOutside) restoreFocusToTrigger(overlay)
+      }
+      return undefined
+    }
+
+    // Whether the last pointerdown while open landed outside trigger + content
+    // (i.e. the user dismissed by clicking elsewhere). Tracked explicitly
+    // because Safari doesn't focus clicked buttons, so `activeElement` alone
+    // can't tell "clicked another control" from "focus was lost".
+    overlay.dismissedOutside = false
     const onPointerDown = (e: Event) => {
-      pointerOutsideRef.current = !isTriggerOrChild(e) && !isContentOrChild(e)
+      overlay.dismissedOutside = !overlay.isTrigger(e) && !overlay.isContent(e)
     }
     const onKeyDown = () => {
-      pointerOutsideRef.current = false
+      overlay.dismissedOutside = false
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('keydown', onKeyDown, true)
+
+    if (!wasActive) {
+      latest.onOpen?.()
+      latest.parent.setBlocked?.()
+    }
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
+      overlay.throttled?.cancel()
     }
-  }, [active, isTriggerOrChild, isContentOrChild])
-
-  // Modals restore focus via `useFocusTrap`. For dropdowns/popovers, hand
-  // focus back to the trigger — but only when focus was lost with the content
-  // (inside it, or reset to body), and never when the user dismissed by
-  // clicking outside: their focus (or lack of it) is left alone.
-  const restoreFocusToTrigger = () => {
-    if (typeRef.current === 'modal' || typeRef.current === 'tooltip') return
-    if (hoverRef.current || pointerOutsideRef.current) return
-    const trigger = triggerRef.current
-    if (!trigger || typeof trigger.focus !== 'function') return
-    const current = document.activeElement
-    const content = contentRef.current
-    if (
-      !current ||
-      current === document.body ||
-      (content?.contains(current) ?? false)
-    ) {
-      trigger.focus()
-    }
-  }
-
-  // Track previous active state so callbacks only fire on actual transitions.
-  const prevActiveRef = useRef(false)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ctx/handlers are read via refs on purpose; effect must run on `active` transitions only
-  useEffect(() => {
-    const wasActive = prevActiveRef.current
-    prevActiveRef.current = active
-
-    if (active && !wasActive) {
-      latestOnOpen.current?.()
-      ctxRef.current.setBlocked?.()
-    } else if (!active && wasActive) {
-      setContentLoaded(false)
-      latestOnClose.current?.()
-      ctxRef.current.setUnblocked?.()
-      restoreFocusToTrigger()
-    } else if (!active) {
-      setContentLoaded(false)
-    }
-  }, [active])
+  }, [active, overlay])
 
   // Unmount-only: if still active when unmounted, notify once.
   useEffect(
     () => () => {
-      if (prevActiveRef.current) {
-        prevActiveRef.current = false
-        latestOnClose.current?.()
-        ctxRef.current.setUnblocked?.()
-      }
+      if (!overlay.wasActive) return
+      overlay.wasActive = false
+      overlay.latest.onClose?.()
+      overlay.latest.parent.setUnblocked?.()
     },
-    [],
+    [overlay],
   )
 
   // Modal a11y — trap Tab + lock page scroll while open. Both hooks
@@ -452,14 +319,14 @@ const useOverlay = ({
   useFocusTrap(contentRef, modalActive)
   useScrollLock(modalActive)
 
-  useEscapeKey(closeOnEsc, active, blocked, hideContent)
+  useEscapeKey(closeOnEsc && active, overlay.handleEscape)
 
   useScrollReposition({
+    overlay,
     active,
     parentContainer,
     closeOn,
-    handleContentPosition,
-    handleVisibility,
+    throttleDelay,
   })
 
   // Click-based open/close.
@@ -471,7 +338,6 @@ const useOverlay = ({
   // The click that opens the overlay can re-render + attach the document
   // listener before it bubbles to `document` (sync-lane passive effects in a
   // real browser), so that same event is ignored by the document listener.
-  const openingClickRef = useRef<Event | null>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: isContentLoaded re-runs the effect when the trigger ref may have been (re)attached, matching useHoverListeners
   useEffect(() => {
     if (blocked || disabled) return undefined
@@ -481,8 +347,8 @@ const useOverlay = ({
       const trigger = triggerRef.current
       if (!trigger) return undefined
       const onTriggerClick = (e: Event) => {
-        openingClickRef.current = e
-        handleClick(e)
+        overlay.openingClick = e
+        overlay.handleVisibility(e)
       }
       trigger.addEventListener('click', onTriggerClick)
       return () => trigger.removeEventListener('click', onTriggerClick)
@@ -491,12 +357,11 @@ const useOverlay = ({
     if (openOn !== 'click' && !CLICK_CLOSE_KINDS.has(closeOn)) return undefined
 
     const onDocumentClick = (e: Event) => {
-      if (e === openingClickRef.current) return
-      handleClick(e)
+      if (e !== overlay.openingClick) overlay.handleVisibility(e)
     }
     document.addEventListener('click', onDocumentClick)
     return () => document.removeEventListener('click', onDocumentClick)
-  }, [active, isContentLoaded, openOn, closeOn, blocked, disabled, handleClick])
+  }, [active, isContentLoaded, openOn, closeOn, blocked, disabled, overlay])
 
   useHoverListeners({
     triggerRef,
@@ -512,16 +377,9 @@ const useOverlay = ({
     hideContent,
   })
 
-  // hack-ish way to load content correctly on the first load
-  // as `contentRef` is loaded dynamically
-  const contentRefCallback = useCallback((node: HTMLElement | null) => {
-    contentRef.current = node
-    setContentLoaded(!!node)
-  }, [])
-
   return {
     triggerRef,
-    contentRef: contentRefCallback,
+    contentRef: overlay.attachContent,
     active,
     align,
     alignX: innerAlignX,
@@ -529,8 +387,8 @@ const useOverlay = ({
     showContent,
     hideContent,
     blocked,
-    setBlocked,
-    setUnblocked,
+    setBlocked: overlay.setBlocked,
+    setUnblocked: overlay.setUnblocked,
     Provider,
   }
 }

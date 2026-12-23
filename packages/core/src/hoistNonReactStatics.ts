@@ -55,20 +55,17 @@ const hoistNonReactStatics = <T, S>(
 ): T => {
   if (typeof source === 'string') return target
 
+  // A parent class can have statics; what every function has (`call`, `bind`,
+  // …) the target has already.
   const proto = Object.getPrototypeOf(source)
-  if (proto && proto !== Object.prototype) {
+  if (proto && proto !== Object.prototype && proto !== Function.prototype) {
     hoistNonReactStatics(target, proto, excludeList)
   }
-
-  const keys: (string | symbol)[] = [
-    ...Object.getOwnPropertyNames(source),
-    ...Object.getOwnPropertySymbols(source),
-  ]
 
   const targetStatics = getStatics(target)
   const sourceStatics = getStatics(source)
 
-  for (const key of keys) {
+  for (const key of Reflect.ownKeys(source as object)) {
     const k = key as string
     if (
       KNOWN_STATICS[k] ||

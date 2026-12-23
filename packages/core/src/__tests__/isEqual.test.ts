@@ -206,4 +206,31 @@ describe('isEqual', () => {
     expect(isEqual(el('div'), el('div'))).toBe(true)
     expect(isEqual(el('div'), el('span'))).toBe(false)
   })
+
+  // Every node links to its parent, siblings and children: without cycle
+  // detection the number of paths explodes long before the stack does.
+  it('walks a large graph with links in all directions once', () => {
+    type Node = { value: number; parent?: Node; children: Node[] }
+    const build = (depth: number, last: number, parent?: Node): Node => {
+      const node: Node = { value: depth || last, parent, children: [] }
+      if (depth)
+        for (let i = 0; i < 3; i++)
+          node.children.push(build(depth - 1, last, node))
+      return node
+    }
+    expect(isEqual(build(6, 1), build(6, 1))).toBe(true)
+    expect(isEqual(build(6, 1), build(6, 2))).toBe(false)
+  })
+
+  it('finds a difference behind more objects than it starts tracking at', () => {
+    const list = (last: string) =>
+      Array.from({ length: 200 }, (_, i) => ({ id: i === 199 ? last : i }))
+    expect(isEqual(list('a'), list('a'))).toBe(true)
+    expect(isEqual(list('a'), list('b'))).toBe(false)
+  })
+
+  it('compares the number of keys in both directions', () => {
+    expect(isEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false)
+    expect(isEqual({ a: 1, b: undefined }, { a: 1 })).toBe(false)
+  })
 })

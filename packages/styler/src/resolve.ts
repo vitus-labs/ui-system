@@ -130,40 +130,14 @@ export const resolve = (
   return result
 }
 
-/**
- * Normalize resolved CSS text for strict `insertRule` compatibility.
- *
- * Single-pass scanner that handles all cleanup in one traversal:
- * - Strips block comments and line comments (preserves :// in URLs)
- * - Collapses whitespace to single spaces
- * - Removes redundant semicolons
- * - Trims leading/trailing whitespace
- */
+// Raw CSS text → normalized text
 const normCache = new Map<string, string>()
-// 2-slot LRU in front of normCache — every dynamic SSR render hits
-// normalizeCSS with the same (or alternating-pair-of-2) css text.
-// Reference compare beats the Map.get hash + bucket walk on a 500-call
-// SSR loop.
-let normHotKeyA: string | null = null
-let normHotValA = ''
-let normHotKeyB: string | null = null
-let normHotValB = ''
 
 /** Clear the normalizeCSS cache (called during HMR cleanup). */
 export const clearNormCache = () => {
   normCache.clear()
-  normHotKeyA = null
-  normHotValA = ''
-  normHotKeyB = null
-  normHotValB = ''
 }
 
-// The scanner lives in its own function so `normalizeCSS` itself stays
-// SMALL: V8 only inlines callees under a bytecode-size budget, and the
-// per-render call sites (DynamicStyled) hit the hot-cache path at the top —
-// keeping that path inlineable is worth far more than saving one call on
-// the cold (cache-miss) path. Growing the scanner inside normalizeCSS
-// measurably regressed CSR throughput by breaking that inlining.
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: single-pass CSS normalizer — comment/whitespace/semicolon/string/url handling inlined for perf
 const scanNormalize = (css: string): string => {
   const len = css.length
@@ -301,31 +275,18 @@ const scanNormalize = (css: string): string => {
   return out
 }
 
+/**
+ * Normalize resolved CSS text for strict `insertRule` compatibility.
+ *
+ * Single-pass scanner that handles all cleanup in one traversal:
+ * - Strips block comments and line comments (preserves :// in URLs)
+ * - Collapses whitespace to single spaces
+ * - Removes redundant semicolons
+ * - Trims leading/trailing whitespace
+ */
 export const normalizeCSS = (css: string): string => {
-  // Hot cache: nested so the cold-start path is a single null check.
-  // The csr-many bench (50 distinct components per tick) hits cold every
-  // call; the SSR bench hits the same key 500x in a row.
-  if (normHotKeyA !== null) {
-    if (normHotKeyA === css) return normHotValA
-    if (normHotKeyB !== null && normHotKeyB === css) {
-      // Promote B → A
-      const tk = normHotKeyA
-      const tv = normHotValA
-      normHotKeyA = normHotKeyB
-      normHotValA = normHotValB
-      normHotKeyB = tk
-      normHotValB = tv
-      return normHotValA
-    }
-  }
   const cached = normCache.get(css)
-  if (cached !== undefined) {
-    normHotKeyB = normHotKeyA
-    normHotValB = normHotValA
-    normHotKeyA = css
-    normHotValA = cached
-    return cached
-  }
+  if (cached !== undefined) return cached
 
   const out = scanNormalize(css)
 
@@ -334,10 +295,6 @@ export const normalizeCSS = (css: string): string => {
     evictMapByPercent(normCache, 0.1)
   }
   normCache.set(css, out)
-  normHotKeyB = normHotKeyA
-  normHotValB = normHotValA
-  normHotKeyA = css
-  normHotValA = out
 
   return out
 }

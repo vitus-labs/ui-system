@@ -6,12 +6,17 @@
  * like void elements (input, img) and inline elements (span, a) by
  * skipping children or switching sub-tags accordingly.
  */
-import { render } from '@vitus-labs/core'
-import { memo, useCallback, useLayoutEffect, useRef } from 'react'
+import { mergeRefs, omit, render } from '@vitus-labs/core'
+import { memo, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { PKG_NAME } from '~/constants'
-import { Content, Wrapper } from '~/helpers'
+import { Content, useWrapper } from '~/helpers'
 import type { VLElement } from './types'
-import { getShouldBeEmpty, isInlineElement, resolveWrapperAxes } from './utils'
+import {
+  getShouldBeEmpty,
+  isInlineElement,
+  isNumber,
+  resolveWrapperAxes,
+} from './utils'
 
 const equalize = (el: HTMLElement, direction: unknown) => {
   const beforeEl = el.firstElementChild as HTMLElement | null
@@ -46,44 +51,47 @@ const defaultContentDirection = 'rows'
 const defaultAlignX = 'left'
 const defaultAlignY = 'center'
 
-const Component: VLElement = ({
-  innerRef,
-  ref,
-  tag,
-  label,
-  content,
-  children,
-  beforeContent,
-  afterContent,
-  equalBeforeAfter,
+// Everything `Element` reads itself; the rest goes to the DOM element.
+// `extendCss` and `isInline` belong to the wrapper and can't be set from here.
+const OWN_PROPS = new Set(
+  (
+    'innerRef ref tag label content children beforeContent afterContent ' +
+    'equalBeforeAfter block equalCols gap direction alignX alignY css ' +
+    'contentCss beforeContentCss afterContentCss contentDirection ' +
+    'contentAlignX contentAlignY beforeContentDirection beforeContentAlignX ' +
+    'beforeContentAlignY afterContentDirection afterContentAlignX ' +
+    'afterContentAlignY extendCss isInline'
+  ).split(' '),
+)
 
-  block,
-  equalCols,
-  gap,
+const Component: VLElement = (allProps) => {
+  const {
+    innerRef,
+    ref,
+    tag,
+    label,
+    content,
+    children,
+    beforeContent,
+    afterContent,
+    equalBeforeAfter,
 
-  direction,
-  alignX = defaultAlignX,
-  alignY = defaultAlignY,
+    block,
+    equalCols,
+    gap,
 
-  css,
-  contentCss,
-  beforeContentCss,
-  afterContentCss,
+    direction,
+    alignX = defaultAlignX,
+    alignY = defaultAlignY,
 
-  contentDirection = defaultContentDirection,
-  contentAlignX = defaultAlignX,
-  contentAlignY = defaultAlignY,
+    css,
 
-  beforeContentDirection = defaultDirection,
-  beforeContentAlignX = defaultAlignX,
-  beforeContentAlignY = defaultAlignY,
+    contentDirection = defaultContentDirection,
+    contentAlignX = defaultAlignX,
+    contentAlignY = defaultAlignY,
+  } = allProps
+  const props = omit(allProps, OWN_PROPS) as Record<string, any>
 
-  afterContentDirection = defaultDirection,
-  afterContentAlignX = defaultAlignX,
-  afterContentAlignY = defaultAlignY,
-
-  ...props
-}) => {
   // --------------------------------------------------------
   // check if should render only single element
   // --------------------------------------------------------
@@ -116,31 +124,15 @@ const Component: VLElement = ({
   // --------------------------------------------------------
   // equalBeforeAfter: measure & equalize slot dimensions
   // --------------------------------------------------------
-  const equalizeRef = useRef<HTMLElement | null>(null)
+  const nodeRef = useRef<HTMLElement | null>(null)
   const externalRef = ref ?? innerRef
+  const equal =
+    __WEB__ && !!equalBeforeAfter && !!beforeContent && !!afterContent
 
-  // Keyed on the external ref's identity: when a consumer swaps ref={a} to
-  // ref={b}, React detaches the old callback (null) and attaches the new one,
-  // so `b` receives the node. Inline callback refs re-attach each render,
-  // which matches React's own behavior for plain DOM refs.
-  const mergedRef = useCallback(
-    (node: HTMLElement | null) => {
-      equalizeRef.current = node
-      const r = externalRef
-      // React 19: pass on the cleanup a callback ref may return
-      if (typeof r === 'function') return r(node)
-      if (r != null) {
-        ;(r as { current: HTMLElement | null }).current = node
-      }
-    },
-    [externalRef],
-  )
-
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new slot contents can have a new size
   useLayoutEffect(() => {
-    if (!__WEB__) return
-    if (!equalBeforeAfter || !beforeContent || !afterContent) return
-    const node = equalizeRef.current
-    if (!node) return
+    const node = nodeRef.current
+    if (!equal || !node) return
 
     // Run once for the current props, then keep slot widths balanced when the
     // element resizes (instead of forcing a layout flush on every re-render).
@@ -150,55 +142,65 @@ const Component: VLElement = ({
     const observer = new ResizeObserver(() => equalize(node, direction))
     observer.observe(node)
     return () => observer.disconnect()
-  }, [equalBeforeAfter, beforeContent, afterContent, direction])
+  }, [equal, beforeContent, afterContent, direction])
 
-  // Empty self-closing elements (input, img, …) render Wrapper alone.
+  // The node is only needed for measuring. Doesn't depend on `equal`: a slot
+  // that comes or goes must not detach the consumer's ref.
+  props.ref =
+    __WEB__ && equalBeforeAfter ? mergeRefs(externalRef, nodeRef) : externalRef
+
+  // --------------------------------------------------------
+  // content: nothing in void elements (input, img, …), otherwise up to three
+  // slots. A single one needs no layer of its own.
+  // --------------------------------------------------------
+  let body: ReactNode
   if (shouldBeEmpty) {
-    return (
-      <Wrapper
-        {...props}
-        ref={mergedRef}
-        extendCss={css}
-        tag={tag}
-        block={block}
-        direction={wrapperDirection}
-        alignX={wrapperAlignX}
-        alignY={wrapperAlignY}
-      />
-    )
-  }
-
-  return (
-    <Wrapper
-      {...props}
-      ref={mergedRef}
-      extendCss={css}
-      tag={tag}
-      block={block}
-      direction={wrapperDirection}
-      alignX={wrapperAlignX}
-      alignY={wrapperAlignY}
-      isInline={isInline}
-    >
-      {beforeContent && (
-        <Content
-          tag={SUB_TAG}
-          contentType="before"
-          parentDirection={wrapperDirection}
-          extendCss={beforeContentCss}
-          direction={beforeContentDirection}
-          alignX={beforeContentAlignX}
-          alignY={beforeContentAlignY}
-          equalCols={equalCols}
-          gap={gap}
-        >
+    body = undefined
+  } else if (isSimpleElement) {
+    body = render(CHILDREN)
+    // An empty slot can still be a number: `afterContent={count}` shows a 0
+    if (isNumber(beforeContent) || isNumber(afterContent)) {
+      body = (
+        <>
           {beforeContent}
-        </Content>
-      )}
+          {body}
+          {afterContent}
+        </>
+      )
+    }
+  } else {
+    const {
+      contentCss,
+      beforeContentCss,
+      afterContentCss,
 
-      {isSimpleElement ? (
-        render(CHILDREN)
-      ) : (
+      beforeContentDirection = defaultDirection,
+      beforeContentAlignX = defaultAlignX,
+      beforeContentAlignY = defaultAlignY,
+
+      afterContentDirection = defaultDirection,
+      afterContentAlignX = defaultAlignX,
+      afterContentAlignY = defaultAlignY,
+    } = allProps
+
+    body = (
+      <>
+        {beforeContent && (
+          <Content
+            tag={SUB_TAG}
+            contentType="before"
+            parentDirection={wrapperDirection}
+            extendCss={beforeContentCss}
+            direction={beforeContentDirection}
+            alignX={beforeContentAlignX}
+            alignY={beforeContentAlignY}
+            equalCols={equalCols}
+            gap={gap}
+          >
+            {beforeContent}
+          </Content>
+        )}
+
         <Content
           tag={SUB_TAG}
           contentType="content"
@@ -211,24 +213,38 @@ const Component: VLElement = ({
         >
           {CHILDREN}
         </Content>
-      )}
 
-      {afterContent && (
-        <Content
-          tag={SUB_TAG}
-          contentType="after"
-          parentDirection={wrapperDirection}
-          extendCss={afterContentCss}
-          direction={afterContentDirection}
-          alignX={afterContentAlignX}
-          alignY={afterContentAlignY}
-          equalCols={equalCols}
-          gap={gap}
-        >
-          {afterContent}
-        </Content>
-      )}
-    </Wrapper>
+        {afterContent && (
+          <Content
+            tag={SUB_TAG}
+            contentType="after"
+            parentDirection={wrapperDirection}
+            extendCss={afterContentCss}
+            direction={afterContentDirection}
+            alignX={afterContentAlignX}
+            alignY={afterContentAlignY}
+            equalCols={equalCols}
+            gap={gap}
+          >
+            {afterContent}
+          </Content>
+        )}
+      </>
+    )
+  }
+
+  return useWrapper(
+    props,
+    {
+      tag,
+      isInline,
+      block,
+      direction: wrapperDirection,
+      alignX: wrapperAlignX,
+      alignY: wrapperAlignY,
+      extendCss: css,
+    },
+    body,
   )
 }
 

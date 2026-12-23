@@ -1,10 +1,8 @@
-# `@vitus-labs/rocketstyle` — benchmark baselines
+# `@vitus-labs/rocketstyle`: benchmark results
 
-Captured on `main` after PR #279 merged (2026-06-03). Run via `bun run bench` from this package.
+Run `bun run bench` in this package. For whole components in a real browser, see [`benchmarks/`](../../../benchmarks/README.md).
 
-Machine: macOS arm64, Bun 1.3.14, jsdom 29.1.1, React 19.
-
-## Render-count diagnostics (verifies memo bails)
+## How often the wrapped component renders
 
 | Scenario | Leaf renders | Expected |
 |---|---|---|
@@ -12,26 +10,18 @@ Machine: macOS arm64, Bun 1.3.14, jsdom 29.1.1, React 19.
 | re-update ×50 (stable props) | **0** | 0 (memo should bail) |
 | re-update ×50 (churning props) | **5000** | 5000 (memo cannot bail) |
 
-✅ `memo(EnhancedComponent)` + `useStableValue` works: zero downstream renders when parent re-renders with content-equal props.
+When the parent renders again with the same content in its props, nothing below renders: `rocketstyleAttrsHoc` compares the props by value and passes the previous object on.
 
-## Timing (tinybench + flushSync)
+## Time
 
-| Scenario | avg ms/tick | min ms | p99 ms | ops/sec | samples |
-|---|---|---|---|---|---|
-| chain-build ×50 | 0.685 | 0.587 | 1.729 | 1491 | 1460 |
-| mount-cold ×100 | 1.551 | 1.204 | 3.422 | 668 | 645 |
-| reupdate-stable ×50 | **13.924** | 12.334 | 19.515 | 72 | 73 |
-| reupdate-churn ×50 | **103.881** | 95.292 | 112.737 | 10 | 64 |
-| fast-path-no-attrs-mount ×100 | 1.271 | 0.979 | 2.958 | 819 | 787 |
+Fastest tick in milliseconds, jsdom, Bun 1.5.0, 2026-12-23.
 
-### Measurable wins from PR #279
+| Scenario | 2.10.2 | 2.11.0 |
+|---|---:|---:|
+| chain-build ×50 | 0.313 | 0.098 |
+| mount-cold ×100 | 0.269 | 0.207 |
+| reupdate-stable ×50 | 2.401 | 1.520 |
+| reupdate-churn ×50 | 9.168 | 6.215 |
+| fast-path-no-attrs-mount ×100 | 0.218 | 0.149 |
 
-- **Stable-prop re-update: 7.5× faster** (13.9 ms vs 103.9 ms when memo can't bail). This is the dominant practical win.
-- **Fast-path lean mount: ~18% faster** (1.27 ms vs 1.55 ms) when component is built without `.attrs()` chain — the `rocketstyleAttrsHoc` fast path.
-- **Chain build: ~14 µs per component.** At app-scale (~50 components defined at module init), ~0.7 ms total. The O(K²) → O(K) win on `chainOrOptions` lives here.
-
-## Caveats
-
-- `flushSync` is mandatory; the default `createRoot().render()` is async and measures enqueue time, not render time.
-- `useStableValue` does deep equality each render. For most realistic prop shapes (10–30 keys, mostly primitives), the cost is dominated by the React element identity check; the bail savings dwarf the deep-equal cost.
-- Numbers will shift on different machines / OS / Bun versions. The **ratio** between scenarios is more durable than absolute ms.
+`chain-build` only defines components. Since 2.11.0 the theme lookups and HOCs are set up on the first render, and the styled component is created again only when the component or its styles change, not for every call in a chain.

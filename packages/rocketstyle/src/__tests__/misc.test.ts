@@ -1,4 +1,3 @@
-import ThemeManager from '../cache/LocalThemeManager'
 import {
   ALL_RESERVED_KEYS,
   CONFIG_KEYS,
@@ -93,34 +92,6 @@ describe('calculateStyles', () => {
   it('returns empty array for empty styles array', () => {
     const result = calculateStyles([])
     expect(result).toEqual([])
-  })
-})
-
-describe('ThemeManager', () => {
-  it('creates instance with WeakMap caches', () => {
-    const tm = new ThemeManager()
-    expect(tm.baseTheme).toBeInstanceOf(WeakMap)
-    expect(tm.dimensionsThemes).toBeInstanceOf(WeakMap)
-    expect(tm.modeBaseTheme.light).toBeInstanceOf(WeakMap)
-    expect(tm.modeBaseTheme.dark).toBeInstanceOf(WeakMap)
-    expect(tm.modeDimensionTheme.light).toBeInstanceOf(WeakMap)
-    expect(tm.modeDimensionTheme.dark).toBeInstanceOf(WeakMap)
-  })
-
-  it('caches and retrieves values', () => {
-    const tm = new ThemeManager()
-    const key = {}
-    tm.baseTheme.set(key, { color: 'red' })
-    expect(tm.baseTheme.get(key)).toEqual({ color: 'red' })
-  })
-
-  it('mode caches are independent', () => {
-    const tm = new ThemeManager()
-    const key = {}
-    tm.modeBaseTheme.light.set(key, 'light-theme')
-    tm.modeBaseTheme.dark.set(key, 'dark-theme')
-    expect(tm.modeBaseTheme.light.get(key)).toBe('light-theme')
-    expect(tm.modeBaseTheme.dark.get(key)).toBe('dark-theme')
   })
 })
 
