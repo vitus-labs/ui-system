@@ -1,11 +1,69 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export type UseMediaQuery = (query: string) => boolean
 
-const noop = () => {
-  // nothing to unsubscribe: matchMedia unavailable
+type Store = {
+  matchMedia: unknown
+  subscribe: (onChange: () => void) => () => void
+  getSnapshot: () => boolean
 }
-const getServerSnapshot = () => false
+
+const noMatch = () => false
+
+// matchMedia unavailable: nothing to subscribe to
+const EMPTY: Store = {
+  matchMedia: undefined,
+  subscribe: () => () => undefined,
+  getSnapshot: noMatch,
+}
+
+// The queries in use. Every component asking for the same query shares one
+// `MediaQueryList` and one listener: the browser checks each list on every
+// resize, and a page can hold hundreds of components that ask for
+// `prefers-reduced-motion`.
+const stores = new Map<string, Store>()
+
+const createStore = (query: string): Store => {
+  const { matchMedia } = window
+  const mql = window.matchMedia(query)
+  const listeners = new Set<() => void>()
+  const notify = () => {
+    for (const listener of [...listeners]) listener()
+  }
+
+  const store: Store = {
+    matchMedia,
+    subscribe: (onChange) => {
+      if (listeners.size === 0) {
+        // Also when it comes back after the last component left
+        stores.set(query, store)
+        mql.addEventListener('change', notify)
+      }
+      listeners.add(onChange)
+      return () => {
+        listeners.delete(onChange)
+        if (listeners.size > 0) return
+        mql.removeEventListener('change', notify)
+        if (stores.get(query) === store) stores.delete(query)
+      }
+    },
+    // `matches` is live, no need to keep the value
+    getSnapshot: () => mql.matches,
+  }
+  return store
+}
+
+const getStore = (query: string): Store => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+    return EMPTY
+  let store = stores.get(query)
+  // Another `matchMedia`: a test replaced its mock
+  if (store?.matchMedia !== window.matchMedia) {
+    store = createStore(query)
+    stores.set(query, store)
+  }
+  return store as Store
+}
 
 /**
  * Subscribes to a CSS media query and returns whether it currently matches.
@@ -17,28 +75,8 @@ const getServerSnapshot = () => false
  * the very first render.
  */
 const useMediaQuery: UseMediaQuery = (query) => {
-  // One MediaQueryList per query per instance — `matches` is live, so the
-  // snapshot read is a property access rather than a fresh matchMedia() call.
-  const mql = useMemo(
-    () =>
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia(query)
-        : null,
-    [query],
-  )
-
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (!mql) return noop
-      mql.addEventListener('change', onChange)
-      return () => mql.removeEventListener('change', onChange)
-    },
-    [mql],
-  )
-
-  const getSnapshot = () => (mql ? mql.matches : false)
-
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  const { subscribe, getSnapshot } = getStore(query)
+  return useSyncExternalStore(subscribe, getSnapshot, noMatch)
 }
 
 export default useMediaQuery

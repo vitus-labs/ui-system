@@ -237,6 +237,8 @@ Subscribes to a CSS media query and returns whether it matches.
 const isDesktop = useMediaQuery('(min-width: 1024px)')
 ```
 
+Components that ask for the same query share one listener.
+
 #### useBreakpoint
 
 Returns the currently active breakpoint name from the theme context.
