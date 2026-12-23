@@ -32,7 +32,9 @@ const Item = ({ query = QUERY }: { query?: string }) => (
 )
 
 const items = (count: number) =>
-  Array.from({ length: count }, (_, i) => <Item key={i} />)
+  Array.from({ length: count }, (_, i) => `item ${i}`).map((id) => (
+    <Item key={id} />
+  ))
 
 afterEach(() => {
   vi.unstubAllGlobals()

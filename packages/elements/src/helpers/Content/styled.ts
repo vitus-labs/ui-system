@@ -21,6 +21,16 @@ const FLEX_1 = `
   flex: 1;
 `
 
+// On React Native `flex: 1` starts from a zero width. An Element that is as
+// wide as its content would leave no room for this slot, and the siblings
+// would cover it.
+const FILL = __WEB__
+  ? FLEX_1
+  : `
+  flex-grow: 1;
+  flex-shrink: 1;
+`
+
 // --------------------------------------------------------
 // calculate spacing between before / content / after
 // --------------------------------------------------------
@@ -87,7 +97,11 @@ const styles: ResponsiveStylesCallback = ({ css, theme: t, rootSize }) => css`
   ${t.extraStyles && extendCss(t.extraStyles as any)};
 `
 
-const platformCSS = __WEB__ ? `box-sizing: border-box;` : ''
+// React Native starts with `align-content: flex-start`: a wrapping container
+// is then only as wide as its content, and there is no room to align it in.
+const platformCSS = __WEB__
+  ? `box-sizing: border-box;`
+  : `align-content: stretch;`
 
 const StyledComponent = styled(component)`
   ${platformCSS};
@@ -96,7 +110,7 @@ const StyledComponent = styled(component)`
   align-self: stretch;
   flex-wrap: wrap;
 
-  ${({ $contentType }: StyledProps) => $contentType === 'content' && FLEX_1};
+  ${({ $contentType }: StyledProps) => $contentType === 'content' && FILL};
 
   ${makeItResponsive({
     key: '$element',
