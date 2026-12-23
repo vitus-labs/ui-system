@@ -124,6 +124,7 @@ const Component: VLElement = (allProps) => {
   const equal =
     __WEB__ && !!equalBeforeAfter && !!beforeContent && !!afterContent
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new slot contents can have a new size
   useLayoutEffect(() => {
     const node = nodeRef.current
     if (!equal || !node) return

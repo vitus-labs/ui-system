@@ -130,15 +130,7 @@ export const resolve = (
   return result
 }
 
-/**
- * Normalize resolved CSS text for strict `insertRule` compatibility.
- *
- * Single-pass scanner that handles all cleanup in one traversal:
- * - Strips block comments and line comments (preserves :// in URLs)
- * - Collapses whitespace to single spaces
- * - Removes redundant semicolons
- * - Trims leading/trailing whitespace
- */
+// Raw CSS text → normalized text
 const normCache = new Map<string, string>()
 
 /** Clear the normalizeCSS cache (called during HMR cleanup). */
@@ -283,6 +275,15 @@ const scanNormalize = (css: string): string => {
   return out
 }
 
+/**
+ * Normalize resolved CSS text for strict `insertRule` compatibility.
+ *
+ * Single-pass scanner that handles all cleanup in one traversal:
+ * - Strips block comments and line comments (preserves :// in URLs)
+ * - Collapses whitespace to single spaces
+ * - Removes redundant semicolons
+ * - Trims leading/trailing whitespace
+ */
 export const normalizeCSS = (css: string): string => {
   const cached = normCache.get(css)
   if (cached !== undefined) return cached

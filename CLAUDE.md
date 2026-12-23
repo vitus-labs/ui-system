@@ -85,7 +85,7 @@ const Card = styled.div`
 `
 ```
 - Static templates (no function interpolations) → computed once, cached via single-entry hot cache + WeakMap fallback
-- Dynamic templates → resolved per render, CSS string cache prevents recomputation
+- Dynamic templates → the interpolations run on every render; when they return the same values as before (last render of this instance, or one of the component's 8 recent results in `styled.ts`), the CSS text and `<style>` element are reused
 - `prepare()` results are cached by cssText for SSR `<style precedence>` reuse
 - `splitAtRules` extracts nested @media/@supports/@container into separate top-level rules
 - SSR: React 19 `<style precedence>` for streaming
@@ -132,6 +132,7 @@ bun run lint -- --fix       # Auto-fix lint issues
 bun run pkgs:build          # Build all packages (rolldown)
 bun run typecheck           # Typecheck all packages
 bun run size                # Check bundle sizes against budgets
+bun run bench:components <other checkout>  # Compare component speed in a browser
 ```
 
 Single package (Lerna removed; use bun workspaces):
@@ -162,7 +163,7 @@ bun run --filter=@vitus-labs/core build
 - Circular dep: elements ↔ rocketstyle (story-only, not structural)
 - Published packages have no third-party runtime dependencies. `react-is` is a dev dependency: `core/render.ts` carries its own list of element types, and `render.types.test.tsx` fails when React or react-is learns a new one
 - `useScrollLock` and `useFocusTrap` exist in both `hooks` and `elements` (Overlay), which don't depend on each other. Their state lives on `globalThis` under `Symbol.for('vitus-labs.…')` so all copies share one counter / stack
-- Overlay's `useOverlay` is split into focused modules: `positionMath.ts` (pure math), `useEscapeKey.ts`, `useHoverListeners.ts`, `useScrollReposition.ts`. Follow the same pattern for new "fat hook" cases.
+- Overlay's `useOverlay` is split into focused modules: `positionMath.ts` (pure math), `useEscapeKey.ts`, `useHoverListeners.ts`, `useScrollReposition.ts`, and `createOverlay.ts` with its refs and handlers. Most overlays on a page are closed and still run this hook, so handlers live in one object per overlay that reads `latest`, not in a `useCallback` each. Follow the same pattern for new "fat hook" cases.
 - `Element.equalize` uses `ResizeObserver` instead of running layout in `useLayoutEffect` on every prop change.
 
 ## Type System Notes
@@ -170,16 +171,22 @@ bun run --filter=@vitus-labs/core build
 - The `attrs` and `rocketstyle` chain machinery (`Object.assign(Component, { method... })` + recursive `cloneAndEnhance` factory call) hits a fundamental TS limitation: chain method **return** types can't be expressed at the impl level. The current code uses one boundary cast per package — don't try to fix it without redesigning the chain machinery (builder class / phantom-type tuple / HKT encoding).
 - Internal `any` parameters in chain method impls (`attrs.tsx`, `rocketstyle.tsx`) have been replaced with proper interface types (PR #170). The pattern: public interface declares the precise types; impl `Object.assign` bypasses return-type checks but *parameters* should be properly typed.
 - `useExhaustiveDependencies` for `useMemo` in rocketstyle: factory-closure-captured options (e.g. `options.transformKeys`) are stable for the component's lifetime — use `// biome-ignore lint/correctness/useExhaustiveDependencies` with a clear reason instead of adding to deps.
-- `rocketstateRef` in rocketstyle uses a shallow-equal pattern to keep useMemo's identity stable across renders when dimension values are unchanged. See `isShallowEqualRocketstate` in `rocketstyle.tsx`.
+- `$rocketstyle` and `$rocketstate` are shared by all instances with the same dimension values, theme and mode (`rocketstyle/src/cache/themeResolver.ts`). Never mutate them.
 
 ## Performance Hot Paths
 
-These were optimized in PR #166 and later — don't regress:
+These were optimized in PR #166 and later — don't regress. Check changes with `bun run bench:components <checkout of main>` (real browser, see `benchmarks/README.md`):
+- A component layer costs about as much as two hooks (3,200 and 1,600 instructions per update). The wins came from fewer layers and hooks, not from faster code inside them
+- `core/createSharedValue.ts`: like `useMemo`, but the result is shared between instances. For style props, so 500 equal elements use one `$element` object and the caches below hit by identity
+- `core/mergeRefs.ts`: the same two refs always give the same callback, without a hook
+- `elements/helpers/Wrapper/useWrapper.tsx`: a hook that returns the element, not a component of its own
+- `rocketstyle.tsx`: the implementation (styled component, HOCs, `.styles()`) is built on the first render, not per chained call. Only consumers subscribe to a provider's hover / focus state
+- `hooks/useMediaQuery.ts`: one `MediaQueryList` and one listener per query for the whole page
 - `unistyle/responsive/makeItResponsive.ts`: runs for every element on every render; no rest spreads before the cache hits. `contentKey.ts` encodes themes directly instead of `JSON.stringify` with a replacer
 - `unistyle/units/stripUnit.ts`: regex hoisted to module scope
 - `rocketstyle/utils/theme.ts`: `getTheme()` mutates `finalTheme` directly (merge() does copy-on-write for nested plain objects, so baseTheme stays untouched)
 - `coolgrid/useContext.tsx`: `useGridContext` result memoized
 - `styler/styled.ts`: `theme` injected by mutating freshly-spread `rawProps`, then restored — avoids second n-key spread per dynamic render
-- `attrs/hoc/attrsHoc.tsx`: fast path when no `.attrs()`/`.priorityAttrs()` configured
+- `attrs/hoc/attrsHoc.tsx`: fast path when no `.attrs()`/`.priorityAttrs()` configured; renders the component itself when nothing is composed
 - `hooks/useFocusTrap.ts`: focusable NodeList cached, refreshed via MutationObserver
 - `hooks/useBreakpoint.ts`: single rAF-throttled resize listener (was N matchMedia listeners)

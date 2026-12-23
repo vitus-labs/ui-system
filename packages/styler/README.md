@@ -300,7 +300,7 @@ const Box = styled('div')`
 
 ### Dynamic path
 
-Templates with function interpolations resolve on every render. A `useRef` cache skips `sheet.prepare()` and `<style>` element creation when the resolved CSS text hasn't changed between renders.
+The functions in a template run on every render. When they return the same values as in the last render, or as in another recent element of the same component, styler reuses the finished class and `<style>` element without building the CSS again.
 
 ### Single-pass prop builder
 

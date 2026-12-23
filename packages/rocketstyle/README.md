@@ -31,7 +31,7 @@ Organize component styles by dimensions — states, sizes, variants — instead 
 - **Pseudo-state detection** — hover, focus, pressed, active tracked via context
 - **Light/dark mode** — theme callbacks receive a mode parameter
 - **Provider/Consumer** — propagate parent state to children through context
-- **WeakMap caching** — computed themes cached per component instance
+- **Shared themes** — computed once per combination of dimensions and mode, used by every instance
 - **TypeScript inference** — dimension values and prop types inferred through the chain
 
 ## Installation

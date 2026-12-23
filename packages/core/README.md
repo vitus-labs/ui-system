@@ -140,6 +140,31 @@ import { merge } from '@vitus-labs/core'
 merge({ a: { x: 1 } }, { a: { y: 2 } }) // => { a: { x: 1, y: 2 } }
 ```
 
+#### mergeRefs
+
+One ref for two. The same two refs always give the same callback, so no `useCallback` is needed.
+
+```tsx
+import { mergeRefs } from '@vitus-labs/core'
+
+<input ref={mergeRefs(ref, localRef)} />
+```
+
+#### createSharedValue
+
+Creates a hook like `useMemo` whose results are shared: components that call it with the same values get the same object, so don't change it. Always pass the same set of properties.
+
+```ts
+import { createSharedValue } from '@vitus-labs/core'
+
+const useStyles = createSharedValue(({ size, color }) => ({
+  padding: size * 2,
+  color,
+}))
+
+const styles = useStyles({ size, color })
+```
+
 #### throttle
 
 Limits function execution to at most once per wait period. Returns a throttled function with a `.cancel()` method.
