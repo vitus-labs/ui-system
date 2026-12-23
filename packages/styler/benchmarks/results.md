@@ -1,45 +1,45 @@
 # Benchmark results
 
-Measured on 2026-12-22: styler 2.10.0, styled-components 6.7.0, `@emotion/react` 11.14.0 + `@emotion/styled` 11.14.1, goober 2.2.0, React 19.3.1, Apple M3 Max. Everything runs in production mode.
+Measured on 2026-12-23: styler 2.11.0, styled-components 6.7.0, `@emotion/react` 11.14.0 + `@emotion/styled` 11.14.1, goober 2.2.0, React 19.3.1, Apple M3 Max. Everything runs in production mode.
 
 ## One page on the server: `bun run bench:page`
 
-Node 26.1.0. 1,000 elements from 40 styled components, a quarter of them with values from a prop or the theme. 1,000 pages after 1,500 to warm up, each library in its own process.
+Node 26.1.0. 1,000 elements from 40 styled components, a quarter of them with values from a prop or the theme. 1,000 pages after 1,500 to warm up, each library in its own process. The whole list ran twice, and the table has the average.
 
 | | Median per page | Fastest 10% | HTML | Gzipped | `<style>` tags |
 |---|---:|---:|---:|---:|---:|
-| React, no styles | 0.335 ms | 0.328 ms | 25.7 KB | 0.33 KB | 0 |
-| **styler** | **0.485 ms** | 0.479 ms | 39.1 KB | 1.34 KB | 1 |
-| styled-components | 1.691 ms | 1.625 ms | 47.5 KB | 2.10 KB | 1 |
-| Emotion, default setup | 1.963 ms | 1.840 ms | 377.2 KB | 5.06 KB | 1,000 |
-| styler, second run | 0.510 ms | 0.482 ms | 39.1 KB | 1.34 KB | 1 |
+| React, no styles | 0.333 ms | 0.327 ms | 25.7 KB | 0.33 KB | 0 |
+| **styler** | **0.451 ms** | 0.444 ms | 39.1 KB | 1.34 KB | 1 |
+| styled-components | 1.672 ms | 1.615 ms | 47.5 KB | 2.10 KB | 1 |
+| Emotion, default setup | 1.959 ms | 1.864 ms | 377.2 KB | 5.06 KB | 1,000 |
+| styler, measured again | 0.445 ms | 0.439 ms | 39.1 KB | 1.34 KB | 1 |
 
-The two styler rows are the same code, so their difference (5%) is the noise. styled-components gets one `ServerStyleSheet` per page, as its documentation says. Emotion has a second way to render on the server (`extractCriticalToChunks`), which avoids the tag per element and needs setup code; it isn't measured here.
+The two styler rows are the same code, so their difference (1%) is the noise. styled-components differed by 5% between the two runs. styled-components gets one `ServerStyleSheet` per page, as its documentation says. Emotion has a second way to render on the server (`extractCriticalToChunks`), which avoids the tag per element and needs setup code; it isn't measured here.
 
 ## The same page in a browser: `bun run bench:browser`
 
-styler 2.10.2. Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice (four times in Chromium), and the tables have the average. The runs differ by up to 0.06 ms in Chromium and WebKit, and 0.18 ms in Firefox.
+Median JavaScript time in milliseconds. "First mount" creates 40 new components with CSS the page hasn't seen, "mount again" uses known ones, "update" changes a prop on all 1,000 elements. The whole list ran twice (four times in Chromium), and the tables have the average. The runs differ by up to 0.08 ms in Chromium and 0.10 ms in WebKit. Firefox is noisier: up to 0.34 ms, and the first mount of styled-components took 3.04 ms in one run and 4.30 ms in the other.
 
 | Chromium 159 | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.45 | 0.44 | 0.21 |
-| **styler** | **0.68** | **0.55** | **0.33** |
-| styled-components | 1.22 | 0.74 | 0.54 |
-| Emotion | 1.59 | 1.26 | 1.12 |
+| React, no styles | 0.44 | 0.44 | 0.21 |
+| **styler** | **0.57** | **0.50** | **0.30** |
+| styled-components | 1.23 | 0.75 | 0.54 |
+| Emotion | 1.61 | 1.28 | 1.15 |
 
 | WebKit 27.2 | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.78 | 0.71 | 0.24 |
-| **styler** | **0.98** | **0.83** | **0.39** |
-| styled-components | 2.26 | 1.07 | 0.58 |
-| Emotion | 2.69 | 1.50 | 1.04 |
+| React, no styles | 0.77 | 0.69 | 0.22 |
+| **styler** | **0.90** | **0.73** | **0.32** |
+| styled-components | 2.13 | 1.05 | 0.56 |
+| Emotion | 2.57 | 1.48 | 0.98 |
 
 | Firefox (Playwright build 1572) | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 1.53 | 1.60 | 0.38 |
-| **styler** | **1.94** | **1.87** | **0.61** |
-| styled-components | 3.02 | 2.20 | 0.99 |
-| Emotion | 3.32 | 2.68 | 1.67 |
+| React, no styles | 1.57 | 1.55 | 0.38 |
+| **styler** | **1.96** | **1.77** | **0.56** |
+| styled-components | 3.67 | 2.14 | 0.97 |
+| Emotion | 3.41 | 2.73 | 1.58 |
 
 Layout and paint aren't included. They cost the same for the same CSS.
 
@@ -69,13 +69,13 @@ Everything each library exports, bundled by Bun, minified and gzipped, productio
 | | Minified | Min + gzip |
 |---|---:|---:|
 | goober | 2.38 KB | 1.29 KB |
-| **styler** | **19.16 KB** | **7.04 KB** |
+| **styler** | **19.21 KB** | **7.13 KB** |
 | Emotion (`react` + `styled`) | 28.55 KB | 11.67 KB |
 | styled-components | 34.65 KB | 13.45 KB |
 
 ## Corrections
 
-Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler takes 0.49 ms and styled-components 1.69 ms, which is 3.4× as long.
+Results published before 2026-12-22 were measured in development mode and compared one element at a time. They said that styler renders 2.0–3.4× faster than styled-components and that styled-components is 17.89 KB and Emotion 16.59 KB. In production mode those two are smaller, and on a whole page styler 2.10.0 took 0.49 ms and styled-components 1.69 ms, which is 3.4× as long.
 
 Until 2026-12-22 the browser rows of `bun run bench` didn't measure what they said, for two reasons:
 

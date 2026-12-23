@@ -18,7 +18,7 @@
 
 A lightweight CSS-in-JS engine for React. Drop-in replacement for `styled-components` at a fraction of the size.
 
-**7.04 KB** gzipped | **React 19+** | **SSR & static export ready** | **TypeScript strict**
+**7.13 KB** gzipped | **React 19+** | **SSR & static export ready** | **TypeScript strict**
 
 ## Installation
 
@@ -330,7 +330,7 @@ const Card = styled('div')`
 
 ## Benchmarks
 
-Measured on 2026-12-22 with styler 2.10.0, styled-components 6.7.0 and Emotion 11.14 on an Apple M3 Max (Node 26.1, React 19.3.1), everything in production mode. The scripts are in [`benchmarks/`](./benchmarks), so you can check the numbers on your own machine.
+Measured on 2026-12-23 with styler 2.11.0, styled-components 6.7.0 and Emotion 11.14 on an Apple M3 Max (Node 26.1, React 19.3.1), everything in production mode. The scripts are in [`benchmarks/`](./benchmarks), so you can check the numbers on your own machine.
 
 ### Rendering a page on the server
 
@@ -338,12 +338,12 @@ One page with 1,000 elements from 40 styled components (`bun run bench:page`):
 
 | | Time per page | HTML |
 |---|---:|---:|
-| React, no styles | 0.34 ms | 26 KB |
-| **@vitus-labs/styler** | **0.49 ms** | **39 KB** |
-| styled-components | 1.69 ms | 48 KB |
+| React, no styles | 0.33 ms | 26 KB |
+| **@vitus-labs/styler** | **0.45 ms** | **39 KB** |
+| styled-components | 1.67 ms | 48 KB |
 | Emotion (default setup) | 1.96 ms | 377 KB |
 
-Styler adds about 0.15 ms to what React needs anyway; styled-components adds 1.35 ms. Emotion's default setup puts a `<style>` tag next to every element, which is where its HTML size comes from.
+Styler adds about 0.12 ms to what React needs anyway; styled-components adds 1.34 ms. Emotion's default setup puts a `<style>` tag next to every element, which is where its HTML size comes from.
 
 ### Rendering in the browser
 
@@ -351,10 +351,10 @@ The same page in Chromium 159, JavaScript time only (`bun run bench:browser`, wh
 
 | | First mount | Mount again | Update |
 |---|---:|---:|---:|
-| React, no styles | 0.45 ms | 0.44 ms | 0.21 ms |
-| **@vitus-labs/styler** | **0.68 ms** | **0.55 ms** | **0.33 ms** |
-| styled-components | 1.22 ms | 0.74 ms | 0.54 ms |
-| Emotion | 1.59 ms | 1.26 ms | 1.12 ms |
+| React, no styles | 0.44 ms | 0.44 ms | 0.21 ms |
+| **@vitus-labs/styler** | **0.57 ms** | **0.50 ms** | **0.30 ms** |
+| styled-components | 1.23 ms | 0.75 ms | 0.54 ms |
+| Emotion | 1.61 ms | 1.28 ms | 1.15 ms |
 
 Safari's and Firefox's engines give the same order. The differences are fractions of a millisecond for 1,000 elements, so an app that feels slow has another reason.
 
@@ -365,7 +365,7 @@ Everything each library exports, minified and gzipped, production build, React n
 | | Minified | Min + gzip |
 |---|---:|---:|
 | goober | 2.38 KB | 1.29 KB |
-| **@vitus-labs/styler** | **19.16 KB** | **7.04 KB** |
+| **@vitus-labs/styler** | **19.21 KB** | **7.13 KB** |
 | Emotion (`react` + `styled`) | 28.55 KB | 11.67 KB |
 | styled-components | 34.65 KB | 13.45 KB |
 
@@ -384,7 +384,7 @@ Key differences:
 
 | Feature | styled-components | @vitus-labs/styler |
 |---------|------------------|-------------------|
-| Bundle size (min + gzip) | 13.45 KB | **7.04 KB** |
+| Bundle size (min + gzip) | 13.45 KB | **7.13 KB** |
 | `styled.div` shorthand | Yes | Yes |
 | `as` prop | Yes | Yes |
 | Ref forwarding | Yes | Yes |
