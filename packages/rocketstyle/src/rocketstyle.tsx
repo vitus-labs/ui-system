@@ -169,6 +169,7 @@ const createImplementation = (
   // ENHANCED COMPONENT (returned component)
   // --------------------------------------------------------
   // .attrs() chaining option is calculated in HOC and passed as props already
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot path — one walk over the props instead of one per step
   const EnhancedComponent = (allProps: InnerComponentProps) => {
     // --------------------------------------------------
     // handle refs

@@ -68,8 +68,8 @@
   },
   "devDependencies": {
     "@vitus-labs/hooks": "workspace:*",
-    "@vitus-labs/tools-rolldown": "2.9.2",
-    "@vitus-labs/tools-typescript": "2.9.2",
+    "@vitus-labs/tools-rolldown": "2.10.0",
+    "@vitus-labs/tools-typescript": "2.10.0",
     "react-native": ">=0.84.1"
   }
 }

@@ -398,6 +398,7 @@ const createStyledComponent = (
   let recent: Entry[] | undefined
   let position = 0
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot path of every dynamic render — the search for a reusable entry is inlined
   const getEntry = (props: Record<string, any>, previous: Entry | null) => {
     const results: Interpolation[] = []
     for (const v of values)

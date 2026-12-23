@@ -19,9 +19,9 @@
     "@vitus-labs/kinetic-presets": "file:../../packages/kinetic-presets",
     "@vitus-labs/rocketstyle": "file:../../packages/rocketstyle",
     "@vitus-labs/unistyle": "file:../../packages/unistyle",
-    "expo": "~58.1.4",
-    "expo-linking": "~58.0.17",
-    "expo-router": "~58.1.1",
+    "expo": "~58.1.5",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-native": "0.88.2",
@@ -40,6 +40,7 @@
     "react-dom": "19.3.0",
     "shell-quote": "^1.12.0",
     "glob": "^14.0.3",
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.4",
+    "plist": "^5.2.2"
   }
 }

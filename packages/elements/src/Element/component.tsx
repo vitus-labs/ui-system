@@ -64,6 +64,7 @@ const OWN_PROPS = new Set(
   ).split(' '),
 )
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot path — renders without a layer or hook per slot, and every branch is one shape of the output
 const Component: VLElement = (allProps) => {
   const {
     innerRef,

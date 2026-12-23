@@ -66,13 +66,14 @@ const styles: MakeItResponsiveStyles<
   `
 }
 
+// React Native starts with `align-content: flex-start`: columns would not fill
+// a row with a height of its own.
+const platformCSS = __WEB__
+  ? `box-sizing: border-box;`
+  : `align-content: stretch;`
+
 export default styled(component)`
-  ${
-    __WEB__ &&
-    css`
-    box-sizing: border-box;
-  `
-  };
+  ${platformCSS};
 
   display: flex;
   flex-wrap: wrap;

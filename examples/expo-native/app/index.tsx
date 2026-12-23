@@ -33,10 +33,17 @@ export default function HomeScreen() {
       </Section>
 
       <Section title="4. Vertical Element">
-        <Element direction="rows" alignX="center" gap={8} block>
-          <Cell color="#2ecc71" label="1" height={40} />
+        <Element
+          direction="rows"
+          beforeContentAlignX="center"
+          contentAlignX="center"
+          afterContentAlignX="center"
+          gap={8}
+          block
+          beforeContent={<Cell color="#2ecc71" label="1" height={40} />}
+          afterContent={<Cell color="#9b59b6" label="3" height={40} />}
+        >
           <Cell color="#3498db" label="2" height={40} />
-          <Cell color="#9b59b6" label="3" height={40} />
         </Element>
       </Section>
 

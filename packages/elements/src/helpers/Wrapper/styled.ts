@@ -43,6 +43,11 @@ const styles: ResponsiveStylesCallback = ({ theme: t, css }) => css`
      width: ${t.block ? '100%' : 'auto'};
      height: ${t.alignY === 'block' ? '100%' : 'auto'};`
   };
+  ${
+    // No `width: 100%` here: boxes don't shrink on React Native, so it would
+    // push the siblings out of a row.
+    !__WEB__ && `align-self: ${t.block ? 'stretch' : 'auto'};`
+  };
 
   ${__WEB__ && !t.childFix && `display: ${t.block ? 'flex' : 'inline-flex'};`};
   ${__WEB__ && t.parentFix && parentFixCSS};

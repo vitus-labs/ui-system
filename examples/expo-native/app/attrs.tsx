@@ -13,9 +13,8 @@ import {
 // 1. Basic attrs — static defaults
 // ═══════════════════════════════════════════════════════════════════════
 const Box = attrs({ name: 'Box', component: Element }).attrs({
-  direction: 'rows',
-  alignX: 'center',
-  alignY: 'center',
+  contentDirection: 'rows',
+  contentAlignX: 'center',
   block: true,
 })
 
@@ -25,12 +24,11 @@ const Box = attrs({ name: 'Box', component: Element }).attrs({
 const Badge = attrs({ name: 'Badge', component: Element })
   .attrs({
     direction: 'inline',
-    alignX: 'center',
     alignY: 'center',
   })
   .attrs({
     // second call overrides / extends
-    gap: 4,
+    gap: 8,
   })
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -46,22 +44,26 @@ const ColorBox = attrs({ name: 'ColorBox', component: Element }).attrs<{
   }
   return {
     direction: 'inline' as const,
-    alignX: 'center' as const,
     alignY: 'center' as const,
+    gap: 8,
     // use the variant prop to pick a color, default to primary
-    label: colors[props.variant ?? 'primary'],
+    beforeContent: (
+      <View
+        style={[
+          styles.colorSwatch,
+          { backgroundColor: colors[props.variant ?? 'primary'] },
+        ]}
+      />
+    ),
   }
 })
 
 // ═══════════════════════════════════════════════════════════════════════
-// 4. Priority attrs — cannot be overridden by consumer props
+// 4. Priority attrs — the lowest layer, other attrs and props win
 // ═══════════════════════════════════════════════════════════════════════
-const LockedDirection = attrs({
-  name: 'LockedDirection',
-  component: Element,
-})
-  .attrs({ direction: 'rows' }, { priority: true })
-  .attrs({ alignX: 'center', alignY: 'center', gap: 8, block: true })
+const Stack = attrs({ name: 'Stack', component: Element })
+  .attrs({ contentAlignX: 'center', block: true })
+  .attrs({ contentDirection: 'rows' }, { priority: true })
 
 // ═══════════════════════════════════════════════════════════════════════
 // 5. Filter — strip internal props before passing to wrapped component
@@ -70,9 +72,9 @@ const FilteredBox = attrs({ name: 'FilteredBox', component: Element })
   .attrs<{ mood?: 'happy' | 'sad' }>(
     (props) => ({
       direction: 'inline' as const,
-      alignX: 'center' as const,
       alignY: 'center' as const,
-      label: props.mood === 'happy' ? '😄' : '😢',
+      gap: 4,
+      beforeContent: <VLText>{props.mood === 'happy' ? '😄' : '😢'}</VLText>,
     }),
     { filter: ['mood'] }, // 'mood' won't be forwarded to Element
   )
@@ -81,11 +83,11 @@ const FilteredBox = attrs({ name: 'FilteredBox', component: Element })
 // 6. .config() — rename / swap base component
 // ═══════════════════════════════════════════════════════════════════════
 const Card = Box.config({ name: 'Card' }).attrs({
-  gap: 8,
+  contentAlignX: 'left',
 })
 
 const InfoCard = Card.config({ name: 'InfoCard' }).attrs({
-  gap: 12,
+  contentAlignX: 'right',
 })
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -124,16 +126,14 @@ const withBackground =
   )
 
 const ComposedBox = attrs({ name: 'ComposedBox', component: Element })
-  .attrs({ direction: 'rows', alignX: 'center', gap: 8, block: true })
+  .attrs({ contentAlignX: 'center', block: true })
   .compose({ withBorder, withBackground })
 
 // ═══════════════════════════════════════════════════════════════════════
 // 9. Branching — immutable chain allows reuse
 // ═══════════════════════════════════════════════════════════════════════
 const BaseButton = attrs({ name: 'BaseButton', component: Element }).attrs({
-  direction: 'inline',
-  alignX: 'center',
-  alignY: 'center',
+  contentAlignX: 'center',
 })
 
 const PrimaryBtn = BaseButton.config({ name: 'PrimaryBtn' })
@@ -206,9 +206,8 @@ export default function AttrsScreen() {
 
       {/* 2 – Chained */}
       <Section title="2. Chained .attrs()" note="Multiple calls stack defaults">
-        <Badge>
-          <Pill label="Tag" color="#9b59b6" />
-          <VLText>Inline badge with gap=4</VLText>
+        <Badge beforeContent={<Pill label="Tag" color="#9b59b6" />}>
+          <VLText>Inline badge with gap=8</VLText>
         </Badge>
       </Section>
 
@@ -226,26 +225,20 @@ export default function AttrsScreen() {
                   variant === v && styles.variantBtnActive,
                 ]}
               >
-                <Text style={styles.variantBtnText}>{v}</Text>
+                <Text
+                  style={[
+                    styles.variantBtnText,
+                    variant === v && styles.variantBtnTextActive,
+                  ]}
+                >
+                  {v}
+                </Text>
               </View>
             </Pressable>
           ))}
         </Row>
         <View style={{ height: 8 }} />
         <ColorBox variant={variant}>
-          <View
-            style={[
-              styles.colorSwatch,
-              {
-                backgroundColor:
-                  variant === 'primary'
-                    ? '#0070f3'
-                    : variant === 'success'
-                      ? '#2ecc71'
-                      : '#e74c3c',
-              },
-            ]}
-          />
           <VLText>variant="{variant}"</VLText>
         </ColorBox>
       </Section>
@@ -253,32 +246,36 @@ export default function AttrsScreen() {
       {/* 4 – Priority */}
       <Section
         title="4. Priority attrs"
-        note='direction="rows" is locked — cannot be overridden'
+        note="Resolved first: other attrs and explicit props override them"
       >
-        {/* Even if consumer passes direction="inline", priority attrs wins */}
-        <LockedDirection direction={'inline' as any}>
+        <Stack>
           <Pill label="1" color="#f39c12" />
           <Pill label="2" color="#1abc9c" />
-          <Pill label="3" color="#e91e63" />
-        </LockedDirection>
+        </Stack>
         <Text style={styles.detail}>
-          ↑ direction="inline" was passed, but rows is locked via priority
+          ↑ contentDirection="rows" comes from the priority attrs
+        </Text>
+        <View style={{ height: 8 }} />
+        <Stack contentDirection="inline">
+          <Pill label="1" color="#f39c12" />
+          <Pill label="2" color="#1abc9c" />
+        </Stack>
+        <Text style={styles.detail}>
+          ↑ contentDirection="inline" as a prop wins
         </Text>
       </Section>
 
       {/* 5 – Filter */}
       <Section
         title="5. Prop filtering"
-        note='"mood" prop is used to compute label, then stripped'
+        note='"mood" prop picks the emoji, then it is stripped'
       >
-        <Row>
-          <FilteredBox mood="happy">
-            <VLText>Happy</VLText>
-          </FilteredBox>
-          <FilteredBox mood="sad">
-            <VLText>Sad</VLText>
-          </FilteredBox>
-        </Row>
+        <FilteredBox mood="happy">
+          <VLText>Happy</VLText>
+        </FilteredBox>
+        <FilteredBox mood="sad">
+          <VLText>Sad</VLText>
+        </FilteredBox>
       </Section>
 
       {/* 6 – Config */}
@@ -287,11 +284,11 @@ export default function AttrsScreen() {
         note="Rename or swap the base component, preserving the chain"
       >
         <Card>
-          <VLText>Card (renamed from Box, gap=8)</VLText>
+          <VLText>Card (renamed from Box, aligned left)</VLText>
         </Card>
         <View style={{ height: 8 }} />
         <InfoCard>
-          <VLText>InfoCard (renamed from Card, gap=12)</VLText>
+          <VLText>InfoCard (renamed from Card, aligned right)</VLText>
         </InfoCard>
         <Text style={styles.detail}>
           Box → Card → InfoCard — chain inheritance preserved
@@ -413,7 +410,8 @@ const styles = StyleSheet.create({
   },
   variantBtnActive: { backgroundColor: '#0070f3' },
   variantBtnText: { fontSize: 13, fontWeight: '600', color: '#333' },
-  colorSwatch: { width: 24, height: 24, borderRadius: 12, marginRight: 8 },
+  variantBtnTextActive: { color: '#fff' },
+  colorSwatch: { width: 24, height: 24, borderRadius: 12 },
   codeBlock: {
     backgroundColor: '#f4f4f5',
     borderRadius: 8,

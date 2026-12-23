@@ -2,6 +2,32 @@ import { Element, Text as VLText } from '@vitus-labs/elements'
 import rocketstyle from '@vitus-labs/rocketstyle'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { themeToCss } from '../src/themeToCss'
+
+// ═══════════════════════════════════════════════════════════════════════
+// Label — text on React Native doesn't inherit from the box around it, so
+// color and size belong to the text itself
+// ═══════════════════════════════════════════════════════════════════════
+const Label = rocketstyle()({
+  name: 'Label',
+  component: VLText,
+})
+  .styles(themeToCss)
+  .theme({ color: '#fff', fontSize: 14, fontWeight: 700 })
+  .sizes({
+    small: { fontSize: 12 },
+    large: { fontSize: 18 },
+  })
+  .variants({
+    dark: { color: '#333', fontWeight: 600 },
+    tag: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  })
+  .states({
+    new: { color: '#2e7d32' },
+    hot: { color: '#d84315' },
+    beta: { color: '#1565c0' },
+    deprecated: { color: '#999' },
+  })
 
 // ═══════════════════════════════════════════════════════════════════════
 // 1. Basic rocketstyle component with theme
@@ -10,19 +36,15 @@ const Badge = rocketstyle()({
   name: 'Badge',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
     tag: 'span',
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     paddingX: 12,
     paddingY: 6,
     backgroundColor: '#0070f3',
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: 700,
     borderRadius: 6,
   })
 
@@ -33,19 +55,15 @@ const StatusBadge = rocketstyle()({
   name: 'StatusBadge',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
     tag: 'span',
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     paddingX: 14,
     paddingY: 8,
-    fontSize: 14,
-    fontWeight: 700,
     borderRadius: 8,
-    color: '#fff',
     backgroundColor: '#999',
   })
   .states({
@@ -62,25 +80,21 @@ const Chip = rocketstyle()({
   name: 'Chip',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
     tag: 'span',
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     backgroundColor: '#e0e0e0',
-    color: '#333',
-    fontWeight: 600,
     borderRadius: 20,
     paddingX: 12,
     paddingY: 6,
-    fontSize: 13,
   })
   .sizes({
-    small: { paddingX: 8, paddingY: 4, fontSize: 11 },
-    medium: { paddingX: 12, paddingY: 6, fontSize: 13 },
-    large: { paddingX: 18, paddingY: 10, fontSize: 16 },
+    small: { paddingX: 8, paddingY: 4 },
+    medium: { paddingX: 12, paddingY: 6 },
+    large: { paddingX: 18, paddingY: 10 },
   })
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -90,11 +104,8 @@ const Card = rocketstyle()({
   name: 'Card',
   component: Element,
 })
-  .attrs({
-    direction: 'rows',
-    gap: 8,
-    block: true,
-  })
+  .styles(themeToCss)
+  .attrs({ block: true })
   .theme({
     padding: 16,
     borderRadius: 12,
@@ -108,11 +119,7 @@ const Card = rocketstyle()({
     },
     elevated: {
       backgroundColor: '#fff',
-      shadowColor: '#000',
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
-      shadowOffsetY: 4,
-      elevation: 4,
+      boxShadow: '0 4px 8px rgba(0, 0, 0, 0.15)',
     },
     colored: {
       backgroundColor: '#e8f4fd',
@@ -128,19 +135,15 @@ const Button = rocketstyle()({
   name: 'Button',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
     tag: 'button',
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     paddingX: 16,
     paddingY: 10,
-    fontSize: 14,
-    fontWeight: 700,
     borderRadius: 8,
-    color: '#fff',
     backgroundColor: '#0070f3',
   })
   .states({
@@ -150,9 +153,9 @@ const Button = rocketstyle()({
     danger: { backgroundColor: '#e74c3c' },
   })
   .sizes({
-    small: { paddingX: 10, paddingY: 6, fontSize: 12 },
-    medium: { paddingX: 16, paddingY: 10, fontSize: 14 },
-    large: { paddingX: 24, paddingY: 14, fontSize: 18 },
+    small: { paddingX: 10, paddingY: 6 },
+    medium: { paddingX: 16, paddingY: 10 },
+    large: { paddingX: 24, paddingY: 14 },
   })
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -162,24 +165,20 @@ const Avatar = rocketstyle()({
   name: 'Avatar',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     width: 48,
     height: 48,
     borderRadius: 24,
     backgroundColor: '#9b59b6',
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 700,
   })
   .sizes({
-    small: { width: 32, height: 32, borderRadius: 16, fontSize: 13 },
-    medium: { width: 48, height: 48, borderRadius: 24, fontSize: 18 },
-    large: { width: 64, height: 64, borderRadius: 32, fontSize: 24 },
+    small: { width: 32, height: 32, borderRadius: 16 },
+    medium: { width: 48, height: 48, borderRadius: 24 },
+    large: { width: 64, height: 64, borderRadius: 32 },
   })
   .states({
     blue: { backgroundColor: '#3498db' },
@@ -195,6 +194,7 @@ const Divider = rocketstyle()({
   name: 'Divider',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({ block: true })
   .theme({
     height: 1,
@@ -209,28 +209,22 @@ const Tag = rocketstyle()({
   name: 'Tag',
   component: Element,
 })
+  .styles(themeToCss)
   .attrs({
     tag: 'span',
-    direction: 'inline',
-    alignX: 'center',
-    alignY: 'center',
+    contentAlignX: 'center',
   })
   .theme({
     paddingX: 10,
     paddingY: 4,
     borderRadius: 4,
-    fontSize: 11,
-    fontWeight: 700,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
     backgroundColor: '#eee',
-    color: '#555',
   })
   .states({
-    new: { backgroundColor: '#e8f5e9', color: '#2e7d32' },
-    hot: { backgroundColor: '#fbe9e7', color: '#d84315' },
-    beta: { backgroundColor: '#e3f2fd', color: '#1565c0' },
-    deprecated: { backgroundColor: '#fafafa', color: '#999' },
+    new: { backgroundColor: '#e8f5e9' },
+    hot: { backgroundColor: '#fbe9e7' },
+    beta: { backgroundColor: '#e3f2fd' },
+    deprecated: { backgroundColor: '#fafafa' },
   })
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -272,10 +266,10 @@ export default function RocketstyleScreen() {
       </Text>
 
       {/* 1 – Basic theme */}
-      <Section title="1. Basic Badge" note=".theme() sets default styling">
+      <Section title="1. Basic Badge" note=".theme() sets the values, .styles() applies them">
         <Row>
           <Badge>
-            <VLText>Default Badge</VLText>
+            <Label>Default Badge</Label>
           </Badge>
         </Row>
       </Section>
@@ -284,16 +278,16 @@ export default function RocketstyleScreen() {
       <Section title="2. States" note=".states() adds state prop variants">
         <Row>
           <StatusBadge state="success">
-            <VLText>Success</VLText>
+            <Label>Success</Label>
           </StatusBadge>
           <StatusBadge state="warning">
-            <VLText>Warning</VLText>
+            <Label>Warning</Label>
           </StatusBadge>
           <StatusBadge state="error">
-            <VLText>Error</VLText>
+            <Label>Error</Label>
           </StatusBadge>
           <StatusBadge state="info">
-            <VLText>Info</VLText>
+            <Label>Info</Label>
           </StatusBadge>
         </Row>
       </Section>
@@ -302,13 +296,13 @@ export default function RocketstyleScreen() {
       <Section title="3. Sizes" note=".sizes() adds size prop variants">
         <Row>
           <Chip size="small">
-            <VLText>Small</VLText>
+            <Label variant="dark" size="small">Small</Label>
           </Chip>
           <Chip size="medium">
-            <VLText>Medium</VLText>
+            <Label variant="dark">Medium</Label>
           </Chip>
           <Chip size="large">
-            <VLText>Large</VLText>
+            <Label variant="dark" size="large">Large</Label>
           </Chip>
         </Row>
       </Section>
@@ -335,22 +329,22 @@ export default function RocketstyleScreen() {
       >
         <Row>
           <Button state="primary" size="small">
-            <VLText>Primary S</VLText>
+            <Label size="small">Primary S</Label>
           </Button>
           <Button state="success" size="medium">
-            <VLText>Success M</VLText>
+            <Label>Success M</Label>
           </Button>
           <Button state="danger" size="large">
-            <VLText>Danger L</VLText>
+            <Label size="large">Danger L</Label>
           </Button>
         </Row>
         <View style={{ height: 8 }} />
         <Row>
           <Button state="secondary" size="small">
-            <VLText>Secondary S</VLText>
+            <Label size="small">Secondary S</Label>
           </Button>
           <Button state="primary" size="large">
-            <VLText>Primary L</VLText>
+            <Label size="large">Primary L</Label>
           </Button>
         </Row>
       </Section>
@@ -361,7 +355,7 @@ export default function RocketstyleScreen() {
         note="Tap to cycle through button states"
       >
         <Button state={activeState} size="large">
-          <VLText>{activeState.toUpperCase()}</VLText>
+          <Label size="large">{activeState.toUpperCase()}</Label>
         </Button>
         <View style={{ height: 8 }} />
         <Row>
@@ -391,16 +385,16 @@ export default function RocketstyleScreen() {
       <Section title="7. Avatar" note="Combining states (color) + sizes">
         <Row>
           <Avatar state="blue" size="small">
-            <VLText>AB</VLText>
+            <Label size="small">AB</Label>
           </Avatar>
           <Avatar state="green" size="medium">
-            <VLText>CD</VLText>
+            <Label>CD</Label>
           </Avatar>
           <Avatar state="red" size="large">
-            <VLText>EF</VLText>
+            <Label size="large">EF</Label>
           </Avatar>
           <Avatar state="purple" size="large">
-            <VLText>GH</VLText>
+            <Label size="large">GH</Label>
           </Avatar>
         </Row>
       </Section>
@@ -416,16 +410,16 @@ export default function RocketstyleScreen() {
       <Section title="9. Tags" note="Label states with uppercase + colors">
         <Row>
           <Tag state="new">
-            <VLText>New</VLText>
+            <Label variant="tag" state="new">New</Label>
           </Tag>
           <Tag state="hot">
-            <VLText>Hot</VLText>
+            <Label variant="tag" state="hot">Hot</Label>
           </Tag>
           <Tag state="beta">
-            <VLText>Beta</VLText>
+            <Label variant="tag" state="beta">Beta</Label>
           </Tag>
           <Tag state="deprecated">
-            <VLText>Deprecated</VLText>
+            <Label variant="tag" state="deprecated">Deprecated</Label>
           </Tag>
         </Row>
       </Section>
@@ -438,16 +432,16 @@ export default function RocketstyleScreen() {
         <Card variant="elevated">
           <View style={styles.composedRow}>
             <Avatar state="blue" size="medium">
-              <VLText>JD</VLText>
+              <Label>JD</Label>
             </Avatar>
             <View style={styles.composedContent}>
               <VLText>John Doe</VLText>
               <Row>
                 <Tag state="new">
-                  <VLText>New</VLText>
+                  <Label variant="tag" state="new">New</Label>
                 </Tag>
                 <StatusBadge state="success">
-                  <VLText>Active</VLText>
+                  <Label>Active</Label>
                 </StatusBadge>
               </Row>
             </View>

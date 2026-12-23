@@ -4,8 +4,6 @@ import {
   useControllableState,
   useDebouncedCallback,
   useDebouncedValue,
-  useFocus,
-  useHover,
   useInterval,
   useLatest,
   useMergedRef,
@@ -20,7 +18,7 @@ import {
   useUpdateEffect,
   useWindowResize,
 } from '@vitus-labs/hooks'
-import { useRef, useState } from 'react'
+import { type ComponentRef, useRef, useState } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -296,53 +294,11 @@ function UpdateEffectDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 11. useFocus
-// ═══════════════════════════════════════════════════════════════════════
-function FocusDemo() {
-  const { focused, onFocus, onBlur } = useFocus()
-  return (
-    <Card title="useFocus" note="Tracks focus state with onFocus/onBlur handlers">
-      <Text style={styles.detail}>
-        Focused: {focused ? 'yes' : 'no'}
-      </Text>
-      <TextInput
-        style={[styles.input, focused && styles.inputFocused]}
-        placeholder="Tap to focus…"
-        onFocus={onFocus}
-        onBlur={onBlur}
-      />
-    </Card>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// 12. useHover
-// ═══════════════════════════════════════════════════════════════════════
-function HoverDemo() {
-  const { hover, onMouseEnter, onMouseLeave } = useHover()
-  return (
-    <Card title="useHover" note="No-op on native (mouse events are web-only)">
-      <Text style={styles.detail}>
-        Hover: {hover ? 'yes' : 'no'}
-      </Text>
-      <View
-        style={[styles.hoverBox, hover && styles.hoverBoxActive]}
-        // @ts-expect-error RN web supports mouse events
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
-      >
-        <Text style={styles.hoverText}>Hover me (web only)</Text>
-      </View>
-    </Card>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// 13. useMergedRef
+// 11. useMergedRef
 // ═══════════════════════════════════════════════════════════════════════
 function MergedRefDemo() {
-  const ref1 = useRef<View>(null)
-  const ref2 = useRef<View>(null)
+  const ref1 = useRef<ComponentRef<typeof View>>(null)
+  const ref2 = useRef<ComponentRef<typeof View>>(null)
   const mergedRef = useMergedRef(ref1, ref2)
   const [measured, setMeasured] = useState(false)
 
@@ -363,7 +319,7 @@ function MergedRefDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 14. useBreakpoint
+// 12. useBreakpoint
 // ═══════════════════════════════════════════════════════════════════════
 function BreakpointDemo() {
   const breakpoint = useBreakpoint()
@@ -375,7 +331,7 @@ function BreakpointDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 15. useColorScheme
+// 13. useColorScheme
 // ═══════════════════════════════════════════════════════════════════════
 function ColorSchemeDemo() {
   const scheme = useColorScheme()
@@ -387,7 +343,7 @@ function ColorSchemeDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 16. useReducedMotion
+// 14. useReducedMotion
 // ═══════════════════════════════════════════════════════════════════════
 function ReducedMotionDemo() {
   const reduced = useReducedMotion()
@@ -399,7 +355,7 @@ function ReducedMotionDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 17. useWindowResize
+// 15. useWindowResize
 // ═══════════════════════════════════════════════════════════════════════
 function WindowResizeDemo() {
   const { width, height } = useWindowResize()
@@ -413,7 +369,7 @@ function WindowResizeDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 18. useRootSize
+// 16. useRootSize
 // ═══════════════════════════════════════════════════════════════════════
 function RootSizeDemo() {
   const { rootSize, pxToRem, remToPx } = useRootSize()
@@ -427,7 +383,7 @@ function RootSizeDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 19. useSpacing
+// 17. useSpacing
 // ═══════════════════════════════════════════════════════════════════════
 function SpacingDemo() {
   const spacing = useSpacing()
@@ -441,7 +397,7 @@ function SpacingDemo() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 20. useThemeValue
+// 18. useThemeValue
 // ═══════════════════════════════════════════════════════════════════════
 function ThemeValueDemo() {
   const rootSize = useThemeValue('rootSize')
@@ -484,8 +440,6 @@ export default function HooksScreen() {
       <TimeoutDemo />
 
       <Text style={styles.section}>Input & Interaction</Text>
-      <FocusDemo />
-      <HoverDemo />
       <MergedRefDemo />
 
       <Text style={styles.section}>Theme & Layout</Text>
@@ -536,15 +490,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginBottom: 4,
   },
-  inputFocused: { borderColor: '#0070f3', borderWidth: 2 },
-  hoverBox: {
-    padding: 16,
-    borderRadius: 8,
-    backgroundColor: '#eee',
-    alignItems: 'center',
-  },
-  hoverBoxActive: { backgroundColor: '#d0e8ff' },
-  hoverText: { fontSize: 14, color: '#555' },
   measuredBox: {
     padding: 12,
     borderRadius: 8,

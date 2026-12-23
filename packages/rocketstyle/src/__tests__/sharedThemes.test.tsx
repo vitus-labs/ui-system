@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { styled } from '@vitus-labs/styler'
-import createThemeResolver from '../cache/themeResolver'
+import createThemeResolver, { step } from '../cache/themeResolver'
 import { Provider } from '../index'
 import rocketstyle from '../init'
 
@@ -136,21 +136,45 @@ describe('themes shared by instances', () => {
     expect(seen.c.$rocketstate.pseudo).toEqual({})
   })
 
-  it('stays correct and bounded with any number of values', () => {
+  it('stays correct with any number of values', () => {
     const { Leaf, seen } = createLeaf()
     const Comp = create(Leaf).states({ a: { color: 'blue' } })
-    const { rerender } = render(<Comp id="x" state="a" />, { wrapper })
-    for (let i = 0; i < 2500; i++) rerender(<Comp id="x" state={`v${i}`} />)
-    expect(seen.x.$rocketstyle).toEqual({})
-    rerender(<Comp id="x" state="a" />)
-    expect(seen.x.$rocketstyle).toEqual({ color: 'blue' })
+    const values = Array.from({ length: 1100 }, (_, i) => `v${i}`)
+    render(
+      <>
+        <Comp id="before" state="a" />
+        {values.map((value) => (
+          <Comp key={value} id={value} state={value} />
+        ))}
+        <Comp id="after" state="a" />
+      </>,
+      { wrapper },
+    )
+    for (const value of values) expect(seen[value].$rocketstyle).toEqual({})
+    expect(seen.before.$rocketstyle).toEqual({ color: 'blue' })
+    expect(seen.after.$rocketstyle).toEqual({ color: 'blue' })
+  })
 
+  it('keeps a bounded number of values', () => {
     const { getEntry } = createThemeResolver({
       multiKeys: {},
       dimensions: {},
     } as any)
-    expect(getEntry(theme, 'light')).toBe(getEntry(theme, 'light'))
-    expect(getEntry(theme, 'light')).not.toBe(getEntry(theme, 'dark'))
+    const entry = getEntry(theme, 'light')
+    expect(getEntry(theme, 'light')).toBe(entry)
+    expect(getEntry(theme, 'dark')).not.toBe(entry)
+
+    const { root } = entry
+    let most = 0
+    for (let i = 0; i < 2500; i++) {
+      step(entry, entry.root, 'state', `v${i}`)
+      most = Math.max(most, entry.root.next.get('state')?.size ?? 0)
+    }
+    expect(most).toBe(1000)
+    expect(entry.root).not.toBe(root)
+    expect(step(entry, entry.root, 'state', 'v2499')).toBe(
+      step(entry, entry.root, 'state', 'v2499'),
+    )
   })
 })
 
