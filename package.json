@@ -25,6 +25,7 @@
     "test": "vitest run",
     "typecheck": "bun run --filter './packages/*' typecheck",
     "size": "size-limit",
+    "bench:components": "bun benchmarks/components.mjs",
     "licenses": "bun scripts/check-licenses.ts",
     "format": "biome format --write .",
     "atlas": "vl_atlas"
