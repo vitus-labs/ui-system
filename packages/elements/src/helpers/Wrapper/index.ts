@@ -1,3 +1,3 @@
-import component from './component'
+import useWrapper from './useWrapper'
 
-export default component
+export default useWrapper

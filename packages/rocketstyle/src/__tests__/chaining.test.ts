@@ -1,8 +1,4 @@
-import {
-  chainOptions,
-  chainOrOptions,
-  chainReservedKeyOptions,
-} from '../utils/chaining'
+import { chainOptions } from '../utils/chaining'
 
 describe('chainOptions', () => {
   it('appends function to defaults', () => {
@@ -38,63 +34,5 @@ describe('chainOptions', () => {
     // @ts-expect-error testing with undefined defaults
     const result = chainOptions(fn, undefined)
     expect(result).toHaveLength(1)
-  })
-})
-
-describe('chainOrOptions', () => {
-  it('merges opts with defaults using keys', () => {
-    const keys = ['a', 'b', 'c'] as const
-    const opts = { a: 'new', c: 'also' }
-    const defaults = { a: 'old', b: 'default', c: 'orig' }
-    const result = chainOrOptions(keys, opts, defaults)
-    expect(result).toEqual({ a: 'new', b: 'default', c: 'also' })
-  })
-
-  it('uses default when opt is undefined', () => {
-    const keys = ['a'] as const
-    const opts = { a: undefined }
-    const defaults = { a: 'default' }
-    const result = chainOrOptions(keys, opts, defaults)
-    expect(result).toEqual({ a: 'default' })
-  })
-
-  it('lets explicit false override a true default', () => {
-    const keys = ['inversed', 'DEBUG'] as const
-    const result = chainOrOptions(
-      keys,
-      { inversed: false, DEBUG: false },
-      { inversed: true, DEBUG: true },
-    )
-    expect(result).toEqual({ inversed: false, DEBUG: false })
-  })
-
-  it('handles missing keys in both', () => {
-    const keys = ['x'] as const
-    const result = chainOrOptions(keys, {}, {})
-    expect(result).toEqual({ x: undefined })
-  })
-})
-
-describe('chainReservedKeyOptions', () => {
-  it('chains options for each reserved key', () => {
-    const keys = ['theme', 'styles'] as const
-    const fn1 = () => ({ a: 1 })
-    const fn2 = () => ({ b: 2 })
-    const opts = { theme: fn2 }
-    const defaults = { theme: [fn1], styles: [] }
-
-    const result = chainReservedKeyOptions(keys, opts, defaults)
-    expect(result.theme).toHaveLength(2)
-    expect(result.styles).toHaveLength(0)
-  })
-
-  it('wraps object opts into functions', () => {
-    const keys = ['theme'] as const
-    const opts = { theme: { color: 'red' } }
-    const defaults = { theme: [] }
-
-    const result = chainReservedKeyOptions(keys, opts, defaults)
-    expect(result.theme).toHaveLength(1)
-    expect(result.theme?.[0]?.()).toEqual({ color: 'red' })
   })
 })

@@ -1,3 +1,8 @@
-import LocalThemeManager from './LocalThemeManager'
-
-export { LocalThemeManager }
+export type { ThemeEntry } from './themeResolver'
+export {
+  default as createThemeResolver,
+  OMIT,
+  PSEUDO,
+  STYLING,
+  step,
+} from './themeResolver'

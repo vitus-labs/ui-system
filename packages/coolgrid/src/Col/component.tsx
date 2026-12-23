@@ -1,4 +1,5 @@
 import { useContext, useMemo } from 'react'
+import { jsx } from 'react/jsx-runtime'
 import { PKG_NAME } from '~/constants'
 import { RowContext } from '~/context'
 import type { ElementType } from '~/types'
@@ -11,9 +12,6 @@ import Styled from './styled'
  * (columns, gap, gutter) and calculates its own width as a fraction
  * of the total columns. Supports responsive size, padding, and visibility.
  */
-
-const DEV_PROPS: Record<string, string> =
-  process.env.NODE_ENV !== 'production' ? { 'data-coolgrid': 'col' } : {}
 
 const Component: ElementType<
   [
@@ -35,29 +33,16 @@ const Component: ElementType<
     ...props,
   })
 
-  const finalProps = useMemo(
-    () => ({
-      $coolgrid: {
-        columns,
-        gap,
-        size,
-        padding,
-        extraStyles: css ?? colCss,
-      },
-    }),
+  const finalProps = omitCtxKeys(props) as Record<string, any>
+  finalProps.as = component ?? colComponent
+  finalProps.$coolgrid = useMemo(
+    () => ({ columns, gap, size, padding, extraStyles: css ?? colCss }),
     [columns, gap, size, padding, css, colCss],
   )
+  finalProps.children = children
+  if (process.env.NODE_ENV !== 'production') finalProps['data-coolgrid'] = 'col'
 
-  return (
-    <Styled
-      {...omitCtxKeys(props)}
-      as={component ?? colComponent}
-      {...finalProps}
-      {...DEV_PROPS}
-    >
-      {children}
-    </Styled>
-  )
+  return jsx(Styled, finalProps)
 }
 
 const name = `${PKG_NAME}/Col`

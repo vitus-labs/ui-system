@@ -4,8 +4,9 @@
  * a custom `tag` for semantic HTML (h1-h6, span, etc.). Marked with
  * a static `isText` flag so other components can detect text children.
  */
-import type { HTMLTextTags } from '@vitus-labs/core'
-import { type ReactNode, useMemo } from 'react'
+import { createSharedValue, type HTMLTextTags } from '@vitus-labs/core'
+import type { ReactNode } from 'react'
+import { jsx } from 'react/jsx-runtime'
 import { PKG_NAME } from '~/constants'
 import type { ExtendCss, VLComponent } from '~/types'
 import Styled from './styled'
@@ -33,21 +34,26 @@ export type Props = Partial<{
   css: ExtendCss
 }>
 
+// `$text`: one object per `css`, so the styled/responsive cache recognizes it
+const useStyles = createSharedValue(({ css }: { css: ExtendCss }) => ({
+  extraStyles: css,
+}))
+
 const Component: VLComponent<Props> & {
   isText?: true
 } = ({ paragraph, label, children, tag, css, ref, ...props }: any) => {
-  // `finalTag` only diverges from `tag` on web (paragraph → `<p>`). On native
-  // the underlying Styled handles the platform default, so we pass undefined.
-  // Stable object identity so the styled/responsive cache isn't defeated.
-  const $text = useMemo(() => ({ extraStyles: css }), [css])
+  const $text = useStyles({ css })
 
-  const finalTag = __WEB__ ? (paragraph ? 'p' : tag) : undefined
+  // `props` is a new object, made by the rest above. What a consumer passes as
+  // `as` or `$text` wins.
+  // The tag only diverges from `tag` on web (paragraph → `<p>`). On native the
+  // underlying Styled handles the platform default, so we pass undefined.
+  if (!('as' in props)) props.as = __WEB__ ? (paragraph ? 'p' : tag) : undefined
+  if (!('$text' in props)) props.$text = $text
+  if (ref !== undefined) props.ref = ref
+  props.children = children ?? label
 
-  return (
-    <Styled ref={ref} as={finalTag} $text={$text} {...props}>
-      {children ?? label}
-    </Styled>
-  )
+  return jsx(Styled, props)
 }
 
 // ----------------------------------------------

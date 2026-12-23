@@ -1,5 +1,6 @@
-import { render, useStableValue } from '@vitus-labs/core'
-import { type ComponentType, type FC, useMemo } from 'react'
+import { isEqual, render } from '@vitus-labs/core'
+import { type ComponentType, type FC, useRef } from 'react'
+import { jsx } from 'react/jsx-runtime'
 import { useTheme } from '~/hooks'
 import type { Configuration } from '~/types/configuration'
 import { calculateChainOptions, removeUndefinedProps } from '~/utils/attrs'
@@ -12,82 +13,92 @@ export type RocketStyleHOC = ({
   WrappedComponent: ComponentType<any>,
 ) => FC<any>
 
+// The last result with everything it was calculated from
+type Memo = {
+  ref: unknown
+  props: Record<string, any>
+  theme: unknown
+  mode: unknown
+  isDark: unknown
+  finalProps: Record<string, any>
+}
+
 /**
  * HOC that resolves the `.attrs()` chain before the inner component renders.
  * Evaluates both regular and priority attrs callbacks with the current theme
  * and mode, then merges the results with explicit props (priority attrs are
  * applied first, regular attrs can be overridden by direct props).
- *
- * Fast path: when no chain is configured (the common case for rocketstyle
- * components built with .theme()/dimensions only), skip the deep-equal
- * stabilization + memo dance and forward props directly. Mirrors the
- * pattern in @vitus-labs/attrs' attrsHoc.
  */
 const rocketStyleHOC: RocketStyleHOC = ({ inversed, attrs, priorityAttrs }) => {
   const calculateAttrs = calculateChainOptions(attrs)
   const calculatePriorityAttrs = calculateChainOptions(priorityAttrs)
   const hasAttrs = (attrs?.length ?? 0) > 0
   const hasPriorityAttrs = (priorityAttrs?.length ?? 0) > 0
-  const hasAnyChain = hasAttrs || hasPriorityAttrs
 
-  // Pick the HOC variant at factory time so render-time hook count is fixed.
-  if (!hasAnyChain) {
-    const Enhanced = (WrappedComponent: ComponentType<any>) => {
-      const HOC = ({ ref, ...props }: any) => {
-        // Still call useTheme so consumers can read theme via the wrapper;
-        // theme-mode flips still propagate. No attrs work to do.
-        useTheme({ inversed })
-        return <WrappedComponent $rocketstyleRef={ref} {...props} />
+  // No chain (built with .theme()/dimensions only): nothing to calculate, so
+  // nothing to cache either. Picked here so the hooks of a render are fixed.
+  if (!hasAttrs && !hasPriorityAttrs) {
+    return (WrappedComponent) =>
+      ({ ref, ...props }: any) => {
+        props.$rocketstyleRef = ref
+        return jsx(WrappedComponent, props)
       }
-      return HOC
-    }
-    return Enhanced
   }
 
-  const Enhanced = (WrappedComponent: ComponentType<any>) => {
+  const resolveProps = (
+    ref: unknown,
+    props: Record<string, any>,
+    { theme, ...themeBag }: ReturnType<typeof useTheme>,
+  ) => {
+    const params = [theme, { render, ...themeBag }]
+    const filteredProps = removeUndefinedProps(props)
+    const prioritizedAttrs = hasPriorityAttrs
+      ? calculatePriorityAttrs([filteredProps, ...params] as any)
+      : null
+    const finalAttrs = hasAttrs
+      ? calculateAttrs([
+          prioritizedAttrs
+            ? { ...prioritizedAttrs, ...filteredProps }
+            : filteredProps,
+          ...params,
+        ] as any)
+      : null
+    return {
+      $rocketstyleRef: ref,
+      ...prioritizedAttrs,
+      ...finalAttrs,
+      ...filteredProps,
+    }
+  }
+
+  return (WrappedComponent) => {
     const HOC = ({ ref, ...props }: any) => {
-      const { theme, mode, isDark, isLight } = useTheme({ inversed })
+      const context = useTheme({ inversed })
+      const { theme, mode, isDark } = context
+      const cache = useRef<Memo | null>(null)
+      let memo = cache.current
 
-      // Stabilize props so content-equal re-renders short-circuit downstream.
-      const stableProps = useStableValue(props)
-      const filteredProps = useMemo(
-        () => removeUndefinedProps(stableProps),
-        [stableProps],
-      )
+      // Props are a new object on every render, so compare what is in them.
+      // With equal props the wrapped component gets the very same object and
+      // its `memo` skips the render.
+      if (
+        !memo ||
+        memo.ref !== ref ||
+        memo.theme !== theme ||
+        memo.mode !== mode ||
+        memo.isDark !== isDark ||
+        !isEqual(memo.props, props)
+      ) {
+        const finalProps = resolveProps(ref, props, context)
+        memo = { ref, props, theme, mode, isDark, finalProps }
+        cache.current = memo
+      }
 
-      // The theme-bag changes only when mode flips.
-      const themeBag = useMemo(
-        () => ({ render, mode, isDark, isLight }),
-        [mode, isDark, isLight],
-      )
-
-      const finalProps = useMemo(() => {
-        const callbackParams = [theme, themeBag] as const
-        const prioritizedAttrs = hasPriorityAttrs
-          ? calculatePriorityAttrs([filteredProps, ...callbackParams] as any)
-          : null
-        const finalAttrs = hasAttrs
-          ? calculateAttrs([
-              prioritizedAttrs
-                ? { ...prioritizedAttrs, ...filteredProps }
-                : filteredProps,
-              ...callbackParams,
-            ] as any)
-          : null
-        return {
-          $rocketstyleRef: ref,
-          ...prioritizedAttrs,
-          ...finalAttrs,
-          ...filteredProps,
-        }
-      }, [filteredProps, ref, theme, themeBag])
-
-      return <WrappedComponent {...finalProps} />
+      // `jsx` keeps the object, `<X {...finalProps} />` would copy it
+      return jsx(WrappedComponent, memo.finalProps)
     }
     return HOC
   }
-
-  return Enhanced
 }
 
 export default rocketStyleHOC

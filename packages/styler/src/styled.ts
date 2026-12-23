@@ -33,6 +33,7 @@ import {
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime'
 import { buildProps, isDomProp } from './forward'
 import {
+  CSSResult,
   type Interpolation,
   normalizeCSS,
   resolve,
@@ -54,6 +55,56 @@ type Tag = string | ComponentType<any>
 // Map of the children on every update.
 const withStyle = (el: ReactElement, style: ReactElement | null) =>
   jsxs(Fragment, { children: [el, style] })
+
+// What the interpolations of a dynamic template returned and what came of it.
+interface Entry {
+  results: Interpolation[]
+  // Nothing in `results` still depends on props (unknown until needed)
+  fixed: boolean | undefined
+  className: string
+  // Server: the <style> element
+  el: ReactElement | null
+  // Browser: adds the rule to the sheet
+  insert: () => void
+  deps: [string]
+}
+
+// Enough for the variants of a component; a longer search costs more than it
+// saves (measured with 16).
+const RECENT_SIZE = 8
+
+const noInsert = () => undefined
+
+// The same results give the same CSS, unless a function is left inside them:
+// that one still has to see the props.
+const isReusable = (entry: Entry, results: Interpolation[]): boolean => {
+  const old = entry.results
+  for (let i = 0; i < results.length; i++) {
+    if (old[i] !== results[i]) return false
+  }
+  return (entry.fixed ??= results.every(isFixed))
+}
+
+const isFixed = (v: Interpolation): boolean =>
+  typeof v !== 'object' || v === null || v instanceof CSSResult
+    ? !isDynamic(v)
+    : Array.isArray(v) && v.every(isFixed)
+
+type GetEntry = (props: Record<string, any>, previous: Entry | null) => Entry
+
+// Chosen once, at module load: the server renders each instance one time and
+// has no sheet to insert into.
+const useEntry = IS_SERVER
+  ? (getEntry: GetEntry, props: Record<string, any>) => getEntry(props, null)
+  : (getEntry: GetEntry, props: Record<string, any>) => {
+      const ref = useRef<Entry | null>(null)
+      const entry = getEntry(props, ref.current)
+      ref.current = entry
+      // Before paint, once per css text
+      // biome-ignore lint/correctness/useExhaustiveDependencies: `deps` is `[cssText]`, kept on the entry to save an array per render
+      useInsertionEffect(entry.insert, entry.deps)
+      return entry
+    }
 
 export interface StyledOptions {
   /** Custom prop filter. Return true to forward the prop to the DOM element. */
@@ -341,128 +392,94 @@ const createStyledComponent = (
   // Inherited static classes, appended on className computation (miss path).
   const xsp = xs ? ` ${xs}` : ''
 
-  // DYNAMIC PATH — two function bodies, chosen by IS_SERVER at module load.
-  // The server variant drops `useRef` LRU + `useInsertionEffect` (no DOM to
-  // inject into; React's server renderer no-ops the effect anyway), saving
-  // ~120-200 ns per render on closure + deps-array + ref allocation.
-  // The client variant keeps the LRU cache for alternating-prop renders
-  // (toggle/hover/animation) and `useInsertionEffect` for synchronous CSS
-  // injection before paint.
-  //
-  // React hooks rules are per-function-body: both variants call their hooks
-  // unconditionally; the choice between bodies happens at module load.
+  // DYNAMIC PATH — interpolations run on every render, the rest only when
+  // they return something new.
+  // What other instances made: new ones skip the CSS work, on the server too.
+  let recent: Entry[] | undefined
+  let position = 0
 
-  const DynamicStyled: ComponentType<any> = IS_SERVER
-    ? // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot-path SSR render — theme injection + <style precedence> emission inlined for perf
-      ({ ref, ...rawProps }: Record<string, any>) => {
-        const theme = useTheme()
-        // Interpolations always see a theme; the injected context theme is
-        // not forwarded to the target (matches the static path).
-        const injected = rawProps.theme === undefined
-        if (injected) rawProps.theme = theme
-        const cssText = normalizeCSS(resolve(strings, values, rawProps))
+  const getEntry = (props: Record<string, any>, previous: Entry | null) => {
+    const results: Interpolation[] = []
+    for (const v of values)
+      results.push(typeof v === 'function' ? v(props as any) : v)
 
-        let className = xs
-        let styleEl: ReactElement | null = xel
-        if (cssText.length > 0) {
-          // SSR: emit a <style precedence> element. We deliberately do NOT
-          // call sheet.insert() — that would push to ssrBuffer and, after
-          // hydration, the same rule would re-insert via insertRule on
-          // first client render (duplication). React 19 collects and
-          // dedupes <style precedence> emissions automatically.
-          const prepared = sheet.prepare(cssText, boost)
-          className = prepared.className + xsp
-          const own = jsx('style', {
-            href: prepared.className,
-            precedence: 'medium',
-            children: prepared.rules,
-          })
-          // Folded: the base's <style> first, as in the static path.
-          styleEl = xel ? jsxs(Fragment, { children: [xel, own] }) : own
-        }
+    if (previous && isReusable(previous, results)) return previous
+    if (recent) {
+      for (const item of recent) if (isReusable(item, results)) return item
+    }
 
-        const finalTag = rawProps.as || tag
-        const isDOM = finalTag === tag ? tagIsDOM : typeof finalTag === 'string'
-        const finalProps = buildProps(
-          rawProps,
-          className,
-          ref,
-          isDOM,
-          customFilter,
-        )
-        // The injected context theme is the last key added (after the rest
-        // spread), so this delete is V8's cheap map-transition rollback.
-        if (injected && !isDOM) delete finalProps.theme
+    const entry = createEntry(resolve(strings, results, props))
+    entry.results = results
+    recent ??= []
+    recent[position] = entry
+    position = (position + 1) % RECENT_SIZE
+    return entry
+  }
 
-        // Always the pair: css can come and go between renders.
-        return withStyle(jsx(finalTag as any, finalProps), styleEl)
+  const createEntry = (raw: string): Entry => {
+    const cssText = normalizeCSS(raw)
+    const entry: Entry = {
+      results: [],
+      fixed: undefined,
+      className: xs,
+      el: xel,
+      insert: noInsert,
+      deps: [cssText],
+    }
+    if (cssText.length === 0) return entry
+
+    if (IS_SERVER) {
+      // SSR: emit a <style precedence> element. We deliberately do NOT call
+      // sheet.insert() — that would push to ssrBuffer and, after hydration,
+      // the same rule would re-insert via insertRule on first client render
+      // (duplication). React 19 collects and dedupes <style precedence>
+      // emissions automatically.
+      const prepared = sheet.prepare(cssText, boost)
+      const own = jsx('style', {
+        href: prepared.className,
+        precedence: 'medium',
+        children: prepared.rules,
+      })
+      entry.className = prepared.className + xsp
+      // Folded: the base's <style> first, as in the static path.
+      entry.el = xel ? jsxs(Fragment, { children: [xel, own] }) : own
+    } else {
+      entry.className = sheet.getClassName(cssText, boost) + xsp
+      entry.insert = () => {
+        sheet.insert(cssText, boost)
       }
-    : // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: hot-path client render — LRU + useInsertionEffect inlined for perf
-      ({ ref, ...rawProps }: Record<string, any>) => {
-        const theme = useTheme()
-        // Interpolations always see a theme; the injected context theme is
-        // not forwarded to the target (matches the static path).
-        const injected = rawProps.theme === undefined
-        if (injected) rawProps.theme = theme
-        const cssText = normalizeCSS(resolve(strings, values, rawProps))
+    }
+    return entry
+  }
 
-        // Two-entry LRU cache. The previous single-slot ref missed every
-        // render when a prop alternates between two values (toggle/hover/
-        // animation frame, etc.), forcing repeated getClassName work even
-        // though both class names are already cached upstream.
-        type DynEntry = {
-          css: string
-          className: string
-        }
-        // Lazy init — useRef(initialValue) evaluates initialValue every
-        // render even though React only uses it on first mount.
-        const cacheRef = useRef<{
-          a: DynEntry | null
-          b: DynEntry | null
-        } | null>(null)
-        if (cacheRef.current === null) cacheRef.current = { a: null, b: null }
-        const cur = cacheRef.current
-        let entry: DynEntry | null = null
-        if (cur.a && cur.a.css === cssText) {
-          entry = cur.a
-        } else if (cur.b && cur.b.css === cssText) {
-          // Promote LRU hit to head so the next alternation hits slot `a` too.
-          entry = cur.b
-          cur.b = cur.a
-          cur.a = entry
-        }
+  const DynamicStyled: ComponentType<any> = ({
+    ref,
+    ...rawProps
+  }: Record<string, any>) => {
+    const theme = useTheme()
+    // Interpolations always see a theme; the injected context theme is
+    // not forwarded to the target (matches the static path).
+    const injected = rawProps.theme === undefined
+    if (injected) rawProps.theme = theme
 
-        let className: string
-        if (entry) {
-          className = entry.className
-        } else {
-          className =
-            cssText.length > 0 ? sheet.getClassName(cssText, boost) + xsp : xs
-          // Insert as new head; the prior head ages out to the tail slot.
-          cur.b = cur.a
-          cur.a = { css: cssText, className }
-        }
+    const entry = useEntry(getEntry, rawProps)
 
-        // Inject CSS synchronously before paint.
-        useInsertionEffect(() => {
-          if (cssText.length > 0) sheet.insert(cssText, boost)
-        }, [cssText])
+    const finalTag = rawProps.as || tag
+    const isDOM = finalTag === tag ? tagIsDOM : typeof finalTag === 'string'
+    const finalProps = buildProps(
+      rawProps,
+      entry.className,
+      ref,
+      isDOM,
+      customFilter,
+    )
+    // The injected context theme is the last key added (after the rest
+    // spread), so this delete is V8's cheap map-transition rollback.
+    if (injected && !isDOM) delete finalProps.theme
 
-        const finalTag = rawProps.as || tag
-        const isDOM = finalTag === tag ? tagIsDOM : typeof finalTag === 'string'
-        const finalProps = buildProps(
-          rawProps,
-          className,
-          ref,
-          isDOM,
-          customFilter,
-        )
-        // The injected context theme is the last key added (after the rest
-        // spread), so this delete is V8's cheap map-transition rollback.
-        if (injected && !isDOM) delete finalProps.theme
-
-        return withStyle(jsx(finalTag as any, finalProps), null)
-      }
+    // Always the pair: css can come and go between renders.
+    return withStyle(jsx(finalTag as any, finalProps), entry.el)
+  }
 
   DynamicStyled.displayName = `styled(${getDisplayName(tag)})`
   // Empty `_sel` = no stable class (resolve throws if used as a selector).
