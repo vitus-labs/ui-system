@@ -5,8 +5,8 @@
  * A context Provider wraps the content to support nested overlays (e.g.,
  * a dropdown inside another dropdown) via blocked-state propagation.
  */
-import { render } from '@vitus-labs/core'
-import { isValidElement, type ReactNode, type Ref, useId, useMemo } from 'react'
+import { mergeRefs, render } from '@vitus-labs/core'
+import { isValidElement, type ReactNode, useId } from 'react'
 import { PKG_NAME } from '~/constants'
 import Portal from '~/Portal'
 import type { Content, VLComponent } from '~/types'
@@ -80,25 +80,6 @@ const getProps = (node: unknown): Record<string, any> =>
 const isDomNode = (node: unknown): boolean =>
   isValidElement(node) && typeof node.type === 'string'
 
-/** Cloning replaces the element's own `ref`, so call both. */
-const useOwnRef = (own: Ref<HTMLElement> | undefined, ref: Ref<HTMLElement>) =>
-  useMemo(() => {
-    if (!own) return ref
-    const attach = (target: Ref<HTMLElement>, node: HTMLElement | null) => {
-      if (typeof target === 'function') return target(node)
-      if (target) target.current = node
-    }
-    return (node: HTMLElement | null) => {
-      const cleanup = attach(own, node)
-      attach(ref, node)
-      return () => {
-        if (typeof cleanup === 'function') cleanup()
-        else attach(own, null)
-        attach(ref, null)
-      }
-    }
-  }, [own, ref])
-
 // dialog for modal/popover, menu for dropdowns, generic popup otherwise.
 const getPopupRole = (type: Props['type']) => {
   if (type === 'modal' || type === 'popover') return 'dialog'
@@ -140,8 +121,9 @@ const Component: VLComponent<Props> = ({
   const ownTrigger = getProps(trigger)
   const ownContent = getProps(children)
   const contentId = ownContent.id ?? generatedId
-  const mergedTriggerRef = useOwnRef(ownTrigger[triggerRefName], triggerRef)
-  const mergedContentRef = useOwnRef(ownContent[contentRefName], contentRef)
+  // Cloning replaces the element's own `ref`, so keep both.
+  const mergedTriggerRef = mergeRefs(ownTrigger[triggerRefName], triggerRef)
+  const mergedContentRef = mergeRefs(ownContent[contentRefName], contentRef)
 
   // Primitives — useMemo overhead exceeds recomputation cost.
   const passHandlers =

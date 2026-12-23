@@ -1,5 +1,20 @@
 import { useEffect, useRef } from 'react'
 
+type HoverState = {
+  timeout?: ReturnType<typeof setTimeout>
+  // Pointer / focus presence over trigger and content. Kept here, not in the
+  // effect: it re-runs when `active` flips while the pointer is still there.
+  // `content` resets when the content unmounts (no mouseleave fires).
+  trigger: number
+  content: number
+  // This open was started by hover / focus (not `isOpen` or `showContent`), so
+  // it must also end with it — even when the pointer is gone before React
+  // commits the open. Kept until close: the effect re-runs on content mount.
+  opened: boolean
+  // The previous `blocked`, to detect when it ends.
+  wasBlocked: boolean
+}
+
 type HoverConfig = {
   triggerRef: { current: HTMLElement | null }
   contentRef: { current: HTMLElement | null }
@@ -33,23 +48,15 @@ const useHoverListeners = ({
   showContent,
   hideContent,
 }: HoverConfig) => {
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Pointer / focus presence over trigger and content. A ref, not effect
-  // locals: the effect re-runs when `active` flips while the pointer is still
-  // there. Content flags reset when content unmounts (no mouseleave fires).
-  const presenceRef = useRef({ trigger: 0, content: 0 })
-  // This open was started by hover / focus (not `isOpen` or `showContent`), so
-  // it must also end with it — even when the pointer is gone before React
-  // commits the open. Kept until close: the effect re-runs on content mount.
-  const hoverOpenRef = useRef(false)
-  // Tracks the previous `blocked` value so we can detect the unblock edge.
-  const wasBlockedRef = useRef(blocked)
+  const ref = useRef<HoverState>(null)
+  ref.current ??= { trigger: 0, content: 0, opened: false, wasBlocked: blocked }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: isContentLoaded signals contentRef.current is available so the effect re-runs to attach listeners
   useEffect(() => {
     const enabledHover = openOn === 'hover' || closeOn === 'hover'
-    const wasBlocked = wasBlockedRef.current
-    wasBlockedRef.current = blocked
+    const state = ref.current as HoverState
+    const { wasBlocked } = state
+    state.wasBlocked = blocked
     // Presence-tracking listeners stay attached while `blocked` (a nested
     // overlay is open) — only hide scheduling / opening is suppressed. If they
     // were detached, a pointer leaving while blocked would go unnoticed and
@@ -58,20 +65,14 @@ const useHoverListeners = ({
 
     const trigger = triggerRef.current
     const content = contentRef.current
-    const presence = presenceRef.current
-    if (!content) presence.content = 0
-    hoverOpenRef.current &&= active
+    if (!content) state.content = 0
+    state.opened &&= active
 
-    const clearHoverTimeout = () => {
-      if (hoverTimeoutRef.current != null) {
-        clearTimeout(hoverTimeoutRef.current)
-        hoverTimeoutRef.current = null
-      }
-    }
+    const clearHoverTimeout = () => clearTimeout(state.timeout)
 
     const scheduleHide = () => {
       clearHoverTimeout()
-      hoverTimeoutRef.current = setTimeout(hideContent, hoverDelay)
+      state.timeout = setTimeout(hideContent, hoverDelay)
     }
 
     // Bit flags per element: 1 = pointer over it, 2 = focus inside it.
@@ -79,7 +80,7 @@ const useHoverListeners = ({
     // mouse behaviour); focus-out hides only when nothing is hovered or
     // focused, so blurring the trigger while still hovering it keeps it open.
     const set = (el: 'trigger' | 'content', bit: number, on: boolean) => {
-      presence[el] = on ? presence[el] | bit : presence[el] & ~bit
+      state[el] = on ? state[el] | bit : state[el] & ~bit
       if (on) {
         clearHoverTimeout()
         return
@@ -89,14 +90,14 @@ const useHoverListeners = ({
         !blocked &&
         closeOn === 'hover' &&
         active &&
-        (presence.trigger & mask) === 0 &&
-        (presence.content & mask) === 0
+        (state.trigger & mask) === 0 &&
+        (state.content & mask) === 0
       )
         scheduleHide()
     }
 
     const open = () => {
-      hoverOpenRef.current = true
+      state.opened = true
       showContent()
     }
 
@@ -133,12 +134,12 @@ const useHoverListeners = ({
     // Just unblocked, or just opened by hover: if the pointer / focus left
     // in the meantime, nothing else will trigger the hide — schedule it now.
     if (
-      (wasBlocked || hoverOpenRef.current) &&
+      (wasBlocked || state.opened) &&
       !blocked &&
       closeOn === 'hover' &&
       active &&
-      presence.trigger === 0 &&
-      presence.content === 0
+      state.trigger === 0 &&
+      state.content === 0
     ) {
       scheduleHide()
     }
