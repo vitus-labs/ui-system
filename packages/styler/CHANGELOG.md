@@ -1,5 +1,26 @@
 # @vitus-labs/styler
 
+## 2.11.0
+
+### Minor Changes
+
+- [#458](https://github.com/vitus-labs/ui-system/pull/458) [`189e375`](https://github.com/vitus-labs/ui-system/commit/189e3759eaf701e63269e4b2094b12412f8b277b) Thanks [@vitbokisch](https://github.com/vitbokisch)! - Faster components. In Chromium and WebKit, a page of 100 cards (802 elements) mounts in 36–37% less JavaScript time and updates in 44% less. rocketstyle buttons, `attrs` components and `Element` update in about half the time, a closed `Overlay` in about three quarters. On the server, the same page takes 36% fewer instructions. The HTML and CSS are the same as before.
+  - rocketstyle calculates a theme once per combination of dimensions and mode, and all instances use it. Defining a component costs about half
+  - `Element`, `Text`, `attrs` and rocketstyle render through fewer component layers and hooks
+  - `styler` reuses the finished CSS when the functions in a template return the same values as before, also across elements of one component
+  - `Overlay` keeps its handlers in one object per overlay instead of a hook each
+  - `useMediaQuery` (and with it every Kinetic element) uses one listener per query for the whole page, not one per component
+  - New in core: `mergeRefs` and `createSharedValue`
+
+  Details to know:
+  - When a rocketstyle `provider` is hovered or focused, only components with `.config({ consumer })` render again. Before, all rocketstyle components inside it did
+  - `.config({ passProps: [] })` passes no styling props. It passed all of them
+  - A rocketstyle component without a single chained call renders. It threw an error
+
+### Patch Changes
+
+- [#460](https://github.com/vitus-labs/ui-system/pull/460) [`e74b60a`](https://github.com/vitus-labs/ui-system/commit/e74b60a616ebe5285257b479c9b73cfb213cd93b) Thanks [@vitbokisch](https://github.com/vitbokisch)! - README: benchmark numbers of this version. A page with 1,000 elements renders on the server in 0.45 ms (was 0.49), and the package is 7.13 KB (was 7.04).
+
 ## 2.10.2
 
 ### Patch Changes

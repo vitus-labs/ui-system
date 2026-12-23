@@ -1,5 +1,9 @@
 # @vitus-labs/kinetic-presets
 
+## 2.11.0
+
+No changes in this release.
+
 ## 2.10.2
 
 No changes in this release.
