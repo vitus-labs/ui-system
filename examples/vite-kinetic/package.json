@@ -14,7 +14,7 @@
     "@vitus-labs/kinetic-presets": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sugar-high": "^2.8.0"
+    "sugar-high": "^2.8.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
