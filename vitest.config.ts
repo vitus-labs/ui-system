@@ -24,10 +24,10 @@ export default defineConfig({
       // Storage-typed storageArea). Re-ratchet whenever genuine
       // coverage improves on real paths.
       thresholds: {
-        statements: 98.08,
-        branches: 93.18,
-        functions: 98.43,
-        lines: 98.88,
+        statements: 98.27,
+        branches: 94.02,
+        functions: 98.5,
+        lines: 98.9,
       },
     },
   },
